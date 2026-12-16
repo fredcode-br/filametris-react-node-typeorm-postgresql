@@ -1,6 +1,6 @@
 # Ambiente completo de desenvolvimento/demonstração.
 #   docker compose up -d --build
-# API: http://localhost:3333/api/docs · Mailpit: http://localhost:8025 · MinIO: http://localhost:9001
+# Web: http://localhost:8080 · API: http://localhost:3333/api/docs · Mailpit: http://localhost:8025 · MinIO: http://localhost:9001
 name: filametris
 
 services:
@@ -66,7 +66,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3333
-      API_PUBLIC_URL: http://localhost:3333
+      API_PUBLIC_URL: http://localhost:8080
       WEB_URL: http://localhost:8080
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
       DATABASE_URL: postgres://filametris:filametris@postgres:5432/filametris
@@ -83,6 +83,15 @@ services:
       SMTP_PORT: 1025
     ports:
       - '3333:3333'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
 
 volumes:
   postgres-data:
