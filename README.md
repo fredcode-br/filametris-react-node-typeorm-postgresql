@@ -11,7 +11,7 @@
 | Front-end      | React 19, TypeScript, Vite, Tailwind CSS 4, componentes no padrão shadcn/ui, React Router, TanStack Query, React Hook Form, Zod, Recharts, Lucide |
 | Back-end       | Node.js 22, Express 5, TypeORM 1, PostgreSQL 16, Zod, OpenAPI/Swagger, Argon2, Pino                                                               |
 | Compartilhado  | `@filametris/calc-engine` (cálculos em decimal.js) e `@filametris/shared` (schemas Zod)                                                           |
-| Infraestrutura | pnpm workspaces, Docker Compose, MinIO (S3), Mailpit, GitHub Actions                                                                              |
+| Infraestrutura | pnpm workspaces, Docker Compose, Mailpit, armazenamento local ou S3, GitHub Actions                                                               |
 | Qualidade      | TypeScript estrito, ESLint, Prettier, Vitest                                                                                                      |
 
 ## Estrutura
@@ -43,7 +43,7 @@ docs/                  requisitos, arquitetura, banco, regras, cálculos, API, r
 cp .env.example .env              # ajuste JWT_ACCESS_SECRET
 corepack enable
 pnpm install
-docker compose up -d postgres minio minio-setup mailpit
+docker compose up -d postgres mailpit   # PostgreSQL em localhost:5433
 pnpm db:migrate                   # cria o esquema
 pnpm db:seed                      # opcional: conta demonstrativa
 pnpm dev                          # API em :3333 e front-end em http://localhost:5173
@@ -54,7 +54,6 @@ Conta demonstrativa (dados fictícios, criada por `pnpm db:seed`): **demo@filame
 - Swagger: http://localhost:3333/api/docs (JSON em `/api/docs.json`)
 - Saúde: http://localhost:3333/health
 - E-mails de desenvolvimento (recuperação de senha): http://localhost:8025
-- Console do MinIO: http://localhost:9001 (filametris / filametris-secret)
 
 Para subir tudo em contêineres, incluindo a API com migrations automáticas e o front-end servido pelo nginx:
 
@@ -65,7 +64,9 @@ docker compose exec api node dist/database/seeds/demo.js   # opcional: conta dem
 
 Front-end em http://localhost:8080 (o nginx encaminha `/api` para a API).
 
-Sem MinIO, use `STORAGE_DRIVER=local` para gravar arquivos em `STORAGE_LOCAL_DIR`.
+Os arquivos enviados (imagens, comprovantes, arquivos de impressão) ficam em `STORAGE_LOCAL_DIR` (no Docker, no volume `api-uploads`). Em produção, `STORAGE_DRIVER=s3` usa qualquer serviço compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2...).
+
+Se a porta 5433 também estiver ocupada, defina outra em `POSTGRES_PORT` no `.env` e ajuste `DATABASE_URL`.
 
 ## Configuração
 
@@ -91,7 +92,7 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example) e são
 ```bash
 pnpm --filter @filametris/calc-engine test   # 46 testes do motor de cálculo
 pnpm --filter @filametris/shared test        # 9 testes de contratos
-TEST_DATABASE_URL=postgres://filametris:filametris@localhost:5432/filametris_test \
+TEST_DATABASE_URL=postgres://filametris:filametris@localhost:5433/filametris_test \
   pnpm --filter @filametris/api test         # 27 testes de integração
 pnpm --filter @filametris/web test           # 9 testes do front-end (formatação, calculadora, cliente, telas de acesso)
 ```

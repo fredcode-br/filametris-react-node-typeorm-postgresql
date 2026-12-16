@@ -7,7 +7,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 ### Adicionado
 
 - Monorepo pnpm com `apps/api`, `apps/web`, `packages/calc-engine` e `packages/shared`; TypeScript estrito, ESLint, Prettier, Vitest e CI no GitHub Actions.
-- Docker Compose com PostgreSQL 16, MinIO (arquivos), Mailpit (e-mails) e a API.
+- Docker Compose com PostgreSQL 16 (porta 5433 no host), Mailpit (e-mails), a API (arquivos no volume `api-uploads`) e a web.
 - `@filametris/calc-engine`: motor de cálculo puro em aritmética decimal (filamento, impressora, insumos, embalagens, projeto com taxa de falha, precificação com perfis de venda, arredondamento, preço mínimo e simulação). 46 testes.
 - `@filametris/shared`: contratos Zod compartilhados entre API e web, com aceitação de vírgula decimal. 9 testes.
 - API REST `/api/v1` (Express 5 + TypeORM 1 + PostgreSQL) com documentação Swagger em `/api/docs`:
@@ -26,4 +26,5 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ### Alterado
 
+- O MinIO saiu do Docker Compose: as imagens `minio/minio` e `minio/mc` deixaram de ser publicadas. O padrão agora é `STORAGE_DRIVER=local`; o driver S3 continua disponível para serviços compatíveis.
 - Alterar a senha encerra as sessões dos outros dispositivos; a sessão atual continua ativa.

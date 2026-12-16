@@ -63,7 +63,7 @@ class S3Storage implements StorageDriver {
       },
     };
     this.client = new S3Client({ ...base, endpoint: env.S3_ENDPOINT });
-    // Presigned URLs must use the host the browser can reach (e.g. localhost instead of "minio").
+    // Presigned URLs must use the host the browser can reach (e.g. a public hostname instead of an internal Docker one).
     this.publicClient = new S3Client({
       ...base,
       endpoint: env.S3_PUBLIC_ENDPOINT ?? env.S3_ENDPOINT,

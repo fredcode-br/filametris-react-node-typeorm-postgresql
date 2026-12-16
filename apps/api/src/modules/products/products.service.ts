@@ -116,20 +116,19 @@ export async function getProduct(ctx: RequestContext, id: string) {
   const p = await ctx.repo(Product).getById(id, {
     relations: { category: true, subcategory: true, mainImageFile: true },
   });
-  const [images, components, files, projectCount] = await Promise.all([
-    ctx
-      .repo(ProductImage)
-      .find({ where: { productId: id }, relations: { file: true }, order: { position: 'ASC' } }),
-    ctx.repo(ProductComponent).find({
-      where: { productId: id },
-      relations: { componentProduct: true },
-      order: { position: 'ASC' },
-    }),
-    ctx
-      .repo(ProductFile)
-      .find({ where: { productId: id }, relations: { file: true }, order: { createdAt: 'DESC' } }),
-    ctx.repo(Project).count({ productId: id }),
-  ]);
+  // Sequential: also called inside transactions, whose single connection cannot run queries in parallel.
+  const images = await ctx
+    .repo(ProductImage)
+    .find({ where: { productId: id }, relations: { file: true }, order: { position: 'ASC' } });
+  const components = await ctx.repo(ProductComponent).find({
+    where: { productId: id },
+    relations: { componentProduct: true },
+    order: { position: 'ASC' },
+  });
+  const files = await ctx
+    .repo(ProductFile)
+    .find({ where: { productId: id }, relations: { file: true }, order: { createdAt: 'DESC' } });
+  const projectCount = await ctx.repo(Project).count({ productId: id });
   return {
     ...p,
     mainImageFile: p.mainImageFile ? serializeFile(p.mainImageFile) : null,

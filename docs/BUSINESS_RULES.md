@@ -9,7 +9,7 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 3. **Taxas fixas e frete** por unidade ou por pedido, definido em cada perfil. O projeto informa unidades por pedido (padrão 1).
 4. **Precedência** de margem, impostos e taxas: projeto > perfil > configurações gerais.
 5. **Multiempresa**: banco único, `organization_id` em toda tabela de negócio; a organização nasce no cadastro.
-6. **Arquivos** em armazenamento compatível com S3 (MinIO em dev), chave por organização, URL assinada. Limites: 10 MB para imagens e comprovantes, 200 MB para arquivos 3D.
+6. **Arquivos** em pasta local (padrão) ou armazenamento compatível com S3, chave por organização, URL assinada. Limites: 10 MB para imagens e comprovantes, 200 MB para arquivos 3D.
 7. **Histórico**: só "Finalizado" congela. Finalizar grava uma versão imutável; recalcular cria a próxima versão e mantém a anterior.
 8. **Vencido** é calculado na consulta (pendente com vencimento antes de hoje no fuso da empresa). Despesa sem vencimento nunca vence.
 9. **Recorrências** geram ocorrências até 90 dias à frente, sem duplicar. Alterar a regra muda só ocorrências futuras não pagas.

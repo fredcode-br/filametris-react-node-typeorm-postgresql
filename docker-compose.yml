@@ -1,6 +1,8 @@
 # Ambiente completo de desenvolvimento/demonstração.
 #   docker compose up -d --build
-# Web: http://localhost:8080 · API: http://localhost:3333/api/docs · Mailpit: http://localhost:8025 · MinIO: http://localhost:9001
+# Web: http://localhost:8080 · API: http://localhost:3333/api/docs · Mailpit: http://localhost:8025
+# PostgreSQL no host: localhost:${POSTGRES_PORT:-5433} (5433 para não colidir com um PostgreSQL já instalado).
+# Arquivos enviados ficam no volume api-uploads (STORAGE_DRIVER=local).
 name: filametris
 
 services:
@@ -11,7 +13,7 @@ services:
       POSTGRES_PASSWORD: filametris
       POSTGRES_DB: filametris
     ports:
-      - '5432:5432'
+      - '${POSTGRES_PORT:-5433}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -19,34 +21,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ':9001'
-    environment:
-      MINIO_ROOT_USER: filametris
-      MINIO_ROOT_PASSWORD: filametris-secret
-    ports:
-      - '9000:9000'
-      - '9001:9001'
-    volumes:
-      - minio-data:/data
-    healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  minio-setup:
-    image: minio/mc:latest
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 filametris filametris-secret &&
-      mc mb --ignore-existing local/filametris &&
-      mc anonymous set none local/filametris"
 
   mailpit:
     image: axllent/mailpit:latest
@@ -61,8 +35,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio-setup:
-        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       PORT: 3333
@@ -73,14 +45,12 @@ services:
       DATABASE_RUN_MIGRATIONS: 'true'
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-only-secret-change-me-0123456789abcdef}
       COOKIE_SECURE: 'false'
-      STORAGE_DRIVER: s3
-      S3_ENDPOINT: http://minio:9000
-      S3_PUBLIC_ENDPOINT: http://localhost:9000
-      S3_BUCKET: filametris
-      S3_ACCESS_KEY: filametris
-      S3_SECRET_KEY: filametris-secret
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /app/uploads
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+    volumes:
+      - api-uploads:/app/uploads
     ports:
       - '3333:3333'
 
@@ -95,4 +65,4 @@ services:
 
 volumes:
   postgres-data:
-  minio-data:
+  api-uploads:

@@ -381,23 +381,22 @@ function summarizeCalculation(c: ProjectCalculation) {
 
 export async function getProject(ctx: RequestContext, id: string) {
   const p = await loadProject(ctx, id);
-  const [calculation, versions] = await Promise.all([
-    p.lastCalculationId
-      ? ctx.manager.getRepository(ProjectCalculation).findOneBy({ id: p.lastCalculationId })
-      : null,
-    ctx.manager.getRepository(ProjectVersion).find({
-      where: { projectId: id, organizationId: ctx.organizationId },
-      select: {
-        id: true,
-        versionNumber: true,
-        reason: true,
-        createdAt: true,
-        calculationId: true,
-        createdBy: true,
-      },
-      order: { versionNumber: 'DESC' },
-    }),
-  ]);
+  // Sequential: also called inside transactions (single connection).
+  const calculation = p.lastCalculationId
+    ? await ctx.manager.getRepository(ProjectCalculation).findOneBy({ id: p.lastCalculationId })
+    : null;
+  const versions = await ctx.manager.getRepository(ProjectVersion).find({
+    where: { projectId: id, organizationId: ctx.organizationId },
+    select: {
+      id: true,
+      versionNumber: true,
+      reason: true,
+      createdAt: true,
+      calculationId: true,
+      createdBy: true,
+    },
+    order: { versionNumber: 'DESC' },
+  });
   const currentVersion = versions.find((v) => v.id === p.currentVersionId) ?? null;
   const draft = toDraft(p);
   return {

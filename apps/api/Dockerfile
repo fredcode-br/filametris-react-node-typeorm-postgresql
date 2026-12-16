@@ -18,6 +18,8 @@ FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out .
+# The uploads volume inherits this owner on first mount.
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 USER node
 EXPOSE 3333
 CMD ["node", "dist/server.js"]

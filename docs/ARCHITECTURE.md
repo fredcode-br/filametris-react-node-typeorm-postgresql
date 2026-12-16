@@ -13,7 +13,7 @@ filametris/
 │   ├── calc-engine/    # Motor de cálculo puro (decimal.js), usado pela API e pela web
 │   └── shared/         # Contratos: schemas Zod, enums e tipos (validação de formulário e da API)
 ├── docs/               # Esta documentação
-├── docker-compose.yml  # PostgreSQL, MinIO, Mailpit, API e web
+├── docker-compose.yml  # PostgreSQL, Mailpit, API e web
 └── .github/workflows/  # CI: lint, formatação, typecheck, testes e build
 ```
 
@@ -41,7 +41,7 @@ Outros pontos:
 - **Transações**: `ctx.transaction(fn)` (reutiliza a transação corrente quando já existe).
 - **Auditoria**: `audit()` grava criações, alterações, mudanças de status e exclusões de despesas, recorrências e projetos em `audit_logs`, na mesma transação.
 - **Valores derivados** (R$/g, comprimento do rolo, depreciação/h, custo de insumo e de embalagem) não são gravados nos cadastros: `modules/costing` os calcula pelo motor a cada leitura. Só ficam congelados nos cálculos e versões de projeto.
-- **Arquivos**: driver S3 (MinIO em dev) ou local (`STORAGE_DRIVER`). Upload com limite por finalidade, chave separada por organização, download por URL assinada de curta duração.
+- **Arquivos**: driver local (padrão, volume no Docker) ou S3 compatível (`STORAGE_DRIVER`). Upload com limite por finalidade, chave separada por organização, download por URL assinada de curta duração.
 - **E-mail**: nodemailer via SMTP (Mailpit em dev); `MAIL_TRANSPORT=json` nos testes.
 - **Documentação da API**: Swagger UI em `/api/docs`, OpenAPI 3.1 em `/api/docs.json`, gerados dos mesmos schemas Zod.
 - **Segurança HTTP**: helmet, CORS restrito (`CORS_ORIGINS`), rate limit nas rotas de autenticação, limite de corpo de 1 MB, `trust proxy`.
