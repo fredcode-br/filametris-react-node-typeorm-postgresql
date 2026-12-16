@@ -1,0 +1,14 @@
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+/** Environment for the integration tests (real PostgreSQL). */
+export function applyTestEnv() {
+  process.env.NODE_ENV = 'test';
+  process.env.DATABASE_URL =
+    process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/filametris_test';
+  process.env.JWT_ACCESS_SECRET = 'test-secret-test-secret-test-secret-0123';
+  process.env.MAIL_TRANSPORT = 'json';
+  process.env.STORAGE_DRIVER = 'local';
+  process.env.STORAGE_LOCAL_DIR = path.join(tmpdir(), 'filametris-test-uploads');
+  process.env.LOG_LEVEL = 'silent';
+}
