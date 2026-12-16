@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
-import { IsNull, type EntityManager } from 'typeorm';
+import { IsNull, Not, type EntityManager } from 'typeorm';
 import type { z } from 'zod';
 import type {
   changePasswordSchema,
@@ -247,9 +247,14 @@ export async function resetPassword(input: Out<typeof resetPasswordSchema>): Pro
   });
 }
 
+/**
+ * Changes the password and signs out every other device: sessions of other refresh-token
+ * families are revoked; the family of the current cookie (if any) stays valid.
+ */
 export async function changePassword(
   auth: AuthInfo,
   input: Out<typeof changePasswordSchema>,
+  currentRefreshToken?: string,
 ): Promise<void> {
   const users = dataSource.getRepository(User);
   const user = await users
@@ -263,7 +268,22 @@ export async function changePassword(
     throw new AppError(422, 'INVALID_PASSWORD', 'A senha atual está incorreta.', [
       { path: 'currentPassword', message: 'A senha atual está incorreta.' },
     ]);
-  await users.update(user.id, { passwordHash: await hashPassword(input.newPassword) });
+  const passwordHash = await hashPassword(input.newPassword);
+  await dataSource.transaction(async (manager) => {
+    await manager.getRepository(User).update(user.id, { passwordHash });
+    const sessions = manager.getRepository(AuthSession);
+    const current = currentRefreshToken
+      ? await sessions.findOne({
+          where: { refreshTokenHash: hashToken(currentRefreshToken), userId: user.id },
+        })
+      : null;
+    await sessions.update(
+      current
+        ? { userId: user.id, revokedAt: IsNull(), familyId: Not(current.familyId) }
+        : { userId: user.id, revokedAt: IsNull() },
+      { revokedAt: new Date() },
+    );
+  });
 }
 
 export async function me(auth: AuthInfo) {

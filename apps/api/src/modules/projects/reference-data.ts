@@ -45,27 +45,27 @@ export async function loadReferenceData(
     packagings: draft?.packagings.map((p) => p.packagingId) ?? [],
   };
   const orUsed = (ids: string[]) => (ids.length ? [{ id: In(ids) }] : []);
-  const [printers, filaments, supplies, packagings, units, profiles] = await Promise.all([
-    ctx
-      .repo(Printer)
-      .find({ where: [{ status: Not('archived' as const) }, ...orUsed(used.printers)] }),
-    ctx.repo(Filament).find({
-      where: [{ archivedAt: IsNull() }, ...orUsed(used.filaments)],
-      relations: { material: true },
-    }),
-    ctx.repo(Supply).find({
-      where: [{ archivedAt: IsNull() }, ...orUsed(used.supplies)],
-      relations: { unit: true },
-    }),
-    ctx.repo(Packaging).find({ where: [{ archivedAt: IsNull() }, ...orUsed(used.packagings)] }),
-    listUnits(ctx, true),
-    ctx.repo(PricingProfile).find({ order: { kind: 'ASC', name: 'ASC' } }),
-  ]);
-  const [filamentCosts, supplyCosts, packagingCosts] = await Promise.all([
-    filamentDerivedMap(ctx, filaments),
-    supplyDerivedMap(ctx, supplies),
-    packagingDerivedMap(ctx, packagings),
-  ]);
+  // Sequential on purpose: this often runs inside a transaction, which holds a
+  // single connection that cannot run queries in parallel.
+  const printers = await ctx
+    .repo(Printer)
+    .find({ where: [{ status: Not('archived' as const) }, ...orUsed(used.printers)] });
+  const filaments = await ctx.repo(Filament).find({
+    where: [{ archivedAt: IsNull() }, ...orUsed(used.filaments)],
+    relations: { material: true },
+  });
+  const supplies = await ctx.repo(Supply).find({
+    where: [{ archivedAt: IsNull() }, ...orUsed(used.supplies)],
+    relations: { unit: true },
+  });
+  const packagings = await ctx
+    .repo(Packaging)
+    .find({ where: [{ archivedAt: IsNull() }, ...orUsed(used.packagings)] });
+  const units = await listUnits(ctx, true);
+  const profiles = await ctx.repo(PricingProfile).find({ order: { kind: 'ASC', name: 'ASC' } });
+  const filamentCosts = await filamentDerivedMap(ctx, filaments);
+  const supplyCosts = await supplyDerivedMap(ctx, supplies);
+  const packagingCosts = await packagingDerivedMap(ctx, packagings);
 
   const refs: ReferenceDataWithMeta = {
     settings: {

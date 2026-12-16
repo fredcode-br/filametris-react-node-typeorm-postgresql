@@ -155,10 +155,10 @@ route(authRouter, {
   method: 'post',
   path: '/auth/change-password',
   tag,
-  summary: 'Alterar senha',
+  summary: 'Alterar senha (encerra as sessões dos outros dispositivos)',
   status: 204,
   body: changePasswordSchema,
-  handler: async ({ ctx, body }) => {
-    await auth.changePassword(ctx.auth, body);
+  handler: async ({ ctx, req, body }) => {
+    await auth.changePassword(ctx.auth, body, req.cookies?.[REFRESH_COOKIE]);
   },
 });

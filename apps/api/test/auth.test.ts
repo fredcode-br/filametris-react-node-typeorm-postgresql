@@ -106,6 +106,21 @@ describe('authentication', () => {
       .expect(200);
   });
 
+  it('signs out other devices when the password changes', async () => {
+    const user = await registerUser('Iara');
+    const other = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: user.email, password: user.password })
+      .expect(200);
+    const otherCookie = (other.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+    await user.api
+      .post('/auth/change-password', { currentPassword: user.password, newPassword: 'Outra1234' })
+      .set('Cookie', user.cookie)
+      .expect(204);
+    await request(app).post('/api/v1/auth/refresh').set('Cookie', otherCookie).expect(401);
+    await request(app).post('/api/v1/auth/refresh').set('Cookie', user.cookie).expect(200);
+  });
+
   it('updates the profile', async () => {
     const user = await registerUser('Hugo');
     const res = await user.api
