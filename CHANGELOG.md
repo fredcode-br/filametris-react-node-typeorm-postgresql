@@ -1,0 +1,22 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+### Adicionado
+
+- Monorepo pnpm com `apps/api`, `apps/web`, `packages/calc-engine` e `packages/shared`; TypeScript estrito, ESLint, Prettier, Vitest e CI no GitHub Actions.
+- Docker Compose com PostgreSQL 16, MinIO (arquivos), Mailpit (e-mails) e a API.
+- `@filametris/calc-engine`: motor de cálculo puro em aritmética decimal (filamento, impressora, insumos, embalagens, projeto com taxa de falha, precificação com perfis de venda, arredondamento, preço mínimo e simulação). 46 testes.
+- `@filametris/shared`: contratos Zod compartilhados entre API e web, com aceitação de vírgula decimal. 9 testes.
+- API REST `/api/v1` (Express 5 + TypeORM 1 + PostgreSQL) com documentação Swagger em `/api/docs`:
+  - autenticação com Argon2id, token de acesso de 15 minutos e refresh em cookie httpOnly com rotação e detecção de reutilização; recuperação e alteração de senha; perfil;
+  - multiempresa por `organization_id` com repositório que sempre filtra pela organização;
+  - despesas (categorias, recorrência, vencidas, comprovante, totais, CSV), filamentos (compras e preço médio ponderado), impressoras, insumos, embalagens, produtos (kits, imagens, arquivos), parâmetros e perfis de venda, unidades;
+  - projetos com quatro partes, cálculo pelo mesmo motor do front-end, finalização com versão imutável, reabertura, duplicação, simulação e prévia;
+  - dashboard com indicadores, séries para gráficos e listas;
+  - auditoria das alterações.
+- Migrations iniciais (esquema e dados de sistema).
+- 26 testes de integração da API contra PostgreSQL real (autenticação, isolamento entre empresas, cadastros, projetos).
+- Documentação em `docs/`.
