@@ -2,7 +2,7 @@
 
 **Gestão inteligente para impressão 3D.** Aplicação web para pequenos negócios de impressão 3D controlarem despesas, filamentos, impressoras, insumos, embalagens, produtos e projetos, e calcularem custo e preço de venda com precisão.
 
-> Estado atual: back-end, motor de cálculo e contratos prontos e testados. O front-end (`apps/web`) e os dados demonstrativos estão em desenvolvimento. Veja [Funcionalidades](#funcionalidades).
+> Estado atual: primeira versão completa (API, front-end, motor de cálculo e dados demonstrativos), testada. Veja [Funcionalidades](#funcionalidades) e o [Roadmap](docs/ROADMAP.md).
 
 ## Tecnologias
 
@@ -25,7 +25,7 @@ apps/
     src/middlewares/   autenticação e tratamento de erros
     src/modules/       um diretório por módulo (entidades, serviço, rotas)
     test/              testes de integração
-  web/                 front-end React (em desenvolvimento)
+  web/                 front-end React (páginas, componentes, layouts, cliente da API)
 packages/
   calc-engine/         motor de cálculo puro, usado pela API e pelo front-end
   shared/              contratos Zod (validação e tipos) compartilhados
@@ -45,19 +45,25 @@ corepack enable
 pnpm install
 docker compose up -d postgres minio minio-setup mailpit
 pnpm db:migrate                   # cria o esquema
-pnpm dev:api                      # API em http://localhost:3333
+pnpm db:seed                      # opcional: conta demonstrativa
+pnpm dev                          # API em :3333 e front-end em http://localhost:5173
 ```
+
+Conta demonstrativa (dados fictícios, criada por `pnpm db:seed`): **demo@filametris.app** / **Demo1234**.
 
 - Swagger: http://localhost:3333/api/docs (JSON em `/api/docs.json`)
 - Saúde: http://localhost:3333/health
 - E-mails de desenvolvimento (recuperação de senha): http://localhost:8025
 - Console do MinIO: http://localhost:9001 (filametris / filametris-secret)
 
-Para subir tudo em contêineres, incluindo a API com migrations automáticas:
+Para subir tudo em contêineres, incluindo a API com migrations automáticas e o front-end servido pelo nginx:
 
 ```bash
 docker compose up -d --build
+docker compose exec api node dist/database/seeds/demo.js   # opcional: conta demonstrativa
 ```
+
+Front-end em http://localhost:8080 (o nginx encaminha `/api` para a API).
 
 Sem MinIO, use `STORAGE_DRIVER=local` para gravar arquivos em `STORAGE_LOCAL_DIR`.
 
@@ -69,12 +75,14 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example) e são
 
 | Comando                                     | O que faz                                                  |
 | ------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm dev:api`                              | API em modo watch                                          |
+| `pnpm dev`                                  | API e front-end em modo watch                              |
+| `pnpm dev:api` / `pnpm dev:web`             | Só a API / só o front-end (Vite, proxy de `/api`)          |
 | `pnpm build`                                | Compila todos os pacotes                                   |
 | `pnpm typecheck`                            | Verificação de tipos em todo o monorepo                    |
 | `pnpm lint` / `pnpm format:check`           | ESLint e Prettier                                          |
 | `pnpm test`                                 | Todos os testes (a API precisa de PostgreSQL, veja abaixo) |
 | `pnpm db:migrate`                           | Executa migrations pendentes                               |
+| `pnpm db:seed`                              | Cria a conta demonstrativa (ignora se já existir)          |
 | `pnpm --filter @filametris/api db:generate` | Gera migration a partir das entidades                      |
 | `pnpm --filter @filametris/api db:revert`   | Desfaz a última migration                                  |
 
@@ -84,27 +92,28 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example) e são
 pnpm --filter @filametris/calc-engine test   # 46 testes do motor de cálculo
 pnpm --filter @filametris/shared test        # 9 testes de contratos
 TEST_DATABASE_URL=postgres://filametris:filametris@localhost:5432/filametris_test \
-  pnpm --filter @filametris/api test         # 26 testes de integração
+  pnpm --filter @filametris/api test         # 27 testes de integração
+pnpm --filter @filametris/web test           # 9 testes do front-end (formatação, calculadora, cliente, telas de acesso)
 ```
 
 Os testes da API recriam o esquema no banco indicado em `TEST_DATABASE_URL` (padrão: `filametris_test` no PostgreSQL local). Crie o banco antes: `createdb -U filametris filametris_test`.
 
 ## Funcionalidades
 
-| Módulo                                                                           | API                    | Telas              |
-| -------------------------------------------------------------------------------- | ---------------------- | ------------------ |
-| Autenticação (cadastro, login, logout, recuperação e alteração de senha, perfil) | Pronto                 | Em desenvolvimento |
-| Multiempresa com isolamento total                                                | Pronto                 | —                  |
-| Despesas, categorias, recorrência, comprovantes, CSV                             | Pronto                 | Em desenvolvimento |
-| Filamentos e compras (preço médio ponderado)                                     | Pronto                 | Em desenvolvimento |
-| Impressoras (energia, depreciação, manutenção)                                   | Pronto                 | Em desenvolvimento |
-| Insumos, unidades e embalagens                                                   | Pronto                 | Em desenvolvimento |
-| Produtos, kits, imagens e arquivos de impressão                                  | Pronto                 | Em desenvolvimento |
-| Parâmetros e perfis de venda                                                     | Pronto                 | Em desenvolvimento |
-| Projetos, precificação, simulação e versões                                      | Pronto                 | Em desenvolvimento |
-| Calculadora rápida                                                               | Motor e prévia prontos | Em desenvolvimento |
-| Dashboard                                                                        | Pronto                 | Em desenvolvimento |
-| Dados demonstrativos                                                             | Pendente               | —                  |
+| Módulo                                                                           | API    | Telas  |
+| -------------------------------------------------------------------------------- | ------ | ------ |
+| Autenticação (cadastro, login, logout, recuperação e alteração de senha, perfil) | Pronto | Pronto |
+| Multiempresa com isolamento total                                                | Pronto | —      |
+| Despesas, categorias, recorrência, comprovantes, CSV                             | Pronto | Pronto |
+| Filamentos e compras (preço médio ponderado)                                     | Pronto | Pronto |
+| Impressoras (energia, depreciação, manutenção)                                   | Pronto | Pronto |
+| Insumos, unidades e embalagens                                                   | Pronto | Pronto |
+| Produtos, kits, imagens e arquivos de impressão                                  | Pronto | Pronto |
+| Parâmetros e perfis de venda                                                     | Pronto | Pronto |
+| Projetos, precificação, simulação e versões                                      | Pronto | Pronto |
+| Calculadora rápida                                                               | Pronto | Pronto |
+| Dashboard                                                                        | Pronto | Pronto |
+| Dados demonstrativos                                                             | Pronto | —      |
 
 Detalhes em [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) e próximas versões em [docs/ROADMAP.md](docs/ROADMAP.md).
 

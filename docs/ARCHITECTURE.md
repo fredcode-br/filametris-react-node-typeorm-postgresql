@@ -64,13 +64,15 @@ Funções puras em TypeScript com `decimal.js` (40 dígitos significativos, arre
 
 ## Front-end (`apps/web`)
 
-SPA organizada por funcionalidade (`src/features/<módulo>`), com:
+SPA com páginas em `src/pages/<módulo>` e lógica compartilhada de projetos em `src/features/projects`:
 
-- **React Router** (rotas protegidas), **TanStack Query** (cache e sincronização), **React Hook Form + zodResolver** com os schemas compartilhados.
+- **React Router 8** (rotas protegidas, páginas carregadas sob demanda), **TanStack Query** (cache; após cada alteração invalida as listas afetadas, por exemplo custos de projetos quando muda o preço de um filamento), **React Hook Form + zodResolver** com os schemas de `@filametris/shared` (aceitam vírgula decimal).
 - Componentes de UI no padrão **shadcn/ui** (Radix + Tailwind + `class-variance-authority`) em `src/components/ui`, escritos no repositório.
-- Layout com menu lateral recolhível, cabeçalho, tema claro/escuro, tabela de dados com busca, filtros, ordenação e paginação no servidor, campos monetários, diálogo de confirmação, skeletons e toasts.
-- Cliente HTTP (`src/lib/api.ts`) com token de acesso **em memória** e renovação automática pelo cookie httpOnly.
-- Gráficos com Recharts; ícones Lucide; formatação com `Intl` em pt-BR.
+- Layout com menu lateral recolhível (gaveta no celular), cabeçalho, tema claro/escuro, listas com busca, filtros e paginação no servidor (filtros na URL), diálogo de confirmação, skeletons e toasts.
+- Cálculo em tempo real no editor de projetos e na calculadora: `GET /projects/reference-data` + `evaluateProject` do motor, o mesmo que a API usa ao salvar.
+- Cliente HTTP (`src/lib/api.ts`) com token de acesso **em memória**, renovação automática pelo cookie httpOnly (uma única renovação simultânea) e nova tentativa após 401.
+- Gráficos com Recharts (paleta categórica validada para daltonismo, legenda e visão em tabela em cada gráfico); ícones Lucide; formatação com `Intl` em pt-BR.
+- Em produção, `apps/web/Dockerfile` gera os arquivos estáticos e os serve com nginx, que encaminha `/api` para a API (mesma origem, sem CORS).
 
 ## Decisões técnicas registradas
 
@@ -86,7 +88,7 @@ SPA organizada por funcionalidade (`src/features/<módulo>`), com:
 | TypeScript   | 6.0                                                                                                                                   | Última versão suportada pelo typescript-eslint               |
 | Datas        | `date` para datas de negócio, `timestamptz` para eventos; "hoje" no fuso da organização                                               | Vencimentos corretos no Brasil                               |
 | Listagens    | Paginação, filtros e ordenação no servidor, colunas de ordenação em lista branca                                                      | Escala e segurança                                           |
-| Testes       | Vitest no motor e nos contratos; integração da API com PostgreSQL real e supertest                                                    | Prioriza regras de negócio e isolamento                      |
+| Testes       | Vitest no motor, nos contratos e no front-end (jsdom); integração da API com PostgreSQL real e supertest                              | Prioriza regras de negócio e isolamento                      |
 
 ## Convenções
 

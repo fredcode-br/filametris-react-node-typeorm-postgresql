@@ -4,22 +4,22 @@
 
 ## Escopo da versão 1
 
-| Área                 | Requisito                                                                                                      | Situação                                            |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Autenticação         | Cadastro, login, logout, recuperação e alteração de senha, perfil                                              | API pronta, telas na Etapa 4                        |
-| Multiempresa         | Cada usuário tem a própria organização, isolamento total dos dados                                             | Implementado (API)                                  |
-| Dashboard            | Indicadores, 5 gráficos, filtro por período, listas e atalhos                                                  | API pronta, telas na Etapa 4                        |
-| Despesas             | CRUD, categorias e subcategorias, status Vencido automático, recorrência, comprovante, filtros, totais, CSV    | API pronta, telas na Etapa 4                        |
-| Filamentos           | Cadastro, tipos de material, preço por kg/g, comprimento do rolo, histórico de compras e preço médio ponderado | API pronta, telas na Etapa 4                        |
-| Impressoras          | Cadastro, conversão W ↔ kWh/h, depreciação, manutenção, energia e custo operacional por hora                   | API pronta, telas na Etapa 4                        |
-| Parâmetros           | Energia, mão de obra, falha, margem, impostos, custo adicional, arredondamento                                 | API pronta, telas na Etapa 4                        |
-| Perfis de venda      | Venda direta e marketplaces configuráveis, perfis padrão                                                       | API pronta, telas na Etapa 4                        |
-| Insumos              | Cadastro, unidades com conversão, compras e custo médio                                                        | API pronta, telas na Etapa 4                        |
-| Embalagens           | Modelos compostos por insumos, custo atualizado automaticamente, duplicar e arquivar                           | API pronta, telas na Etapa 4                        |
-| Produtos             | Cadastro, kits com componentes, imagens, arquivos de impressão, licença, histórico de custos                   | API pronta, telas na Etapa 4                        |
-| Projetos             | Quatro partes, cálculo em tempo real, comparação de perfis, simulação, versões imutáveis                       | API pronta, telas na Etapa 4                        |
-| Calculadora rápida   | Mesmo motor dos projetos, copiar resumo, converter em projeto                                                  | Motor e endpoint de prévia prontos, tela na Etapa 4 |
-| Dados demonstrativos | Seed identificado como fictício                                                                                | Pendente (Etapa 6)                                  |
+| Área                 | Requisito                                                                                                      | Situação                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Autenticação         | Cadastro, login, logout, recuperação e alteração de senha, perfil                                              | Pronto                  |
+| Multiempresa         | Cada usuário tem a própria organização, isolamento total dos dados                                             | Implementado (API)      |
+| Dashboard            | Indicadores, 5 gráficos, filtro por período, listas e atalhos                                                  | Pronto                  |
+| Despesas             | CRUD, categorias e subcategorias, status Vencido automático, recorrência, comprovante, filtros, totais, CSV    | Pronto                  |
+| Filamentos           | Cadastro, tipos de material, preço por kg/g, comprimento do rolo, histórico de compras e preço médio ponderado | Pronto                  |
+| Impressoras          | Cadastro, conversão W ↔ kWh/h, depreciação, manutenção, energia e custo operacional por hora                   | Pronto                  |
+| Parâmetros           | Energia, mão de obra, falha, margem, impostos, custo adicional, arredondamento                                 | Pronto                  |
+| Perfis de venda      | Venda direta e marketplaces configuráveis, perfis padrão                                                       | Pronto                  |
+| Insumos              | Cadastro, unidades com conversão, compras e custo médio                                                        | Pronto                  |
+| Embalagens           | Modelos compostos por insumos, custo atualizado automaticamente, duplicar e arquivar                           | Pronto                  |
+| Produtos             | Cadastro, kits com componentes, imagens, arquivos de impressão, licença, histórico de custos                   | Pronto                  |
+| Projetos             | Quatro partes, cálculo em tempo real, comparação de perfis, simulação, versões imutáveis                       | Pronto                  |
+| Calculadora rápida   | Mesmo motor dos projetos, copiar resumo, converter em projeto                                                  | Pronto                  |
+| Dados demonstrativos | Seed identificado como fictício                                                                                | Pronto (`pnpm db:seed`) |
 
 ## Fora do escopo (preparado para o futuro, sem implementação)
 
