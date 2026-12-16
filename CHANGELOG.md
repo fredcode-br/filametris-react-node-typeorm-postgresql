@@ -1,0 +1,30 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+### Adicionado
+
+- Monorepo pnpm com `apps/api`, `apps/web`, `packages/calc-engine` e `packages/shared`; TypeScript estrito, ESLint, Prettier, Vitest e CI no GitHub Actions.
+- Docker Compose com PostgreSQL 16 (porta 5433 no host), Mailpit (e-mails), a API (arquivos no volume `api-uploads`) e a web.
+- `@filametris/calc-engine`: motor de cálculo puro em aritmética decimal (filamento, impressora, insumos, embalagens, projeto com taxa de falha, precificação com perfis de venda, arredondamento, preço mínimo e simulação). 46 testes.
+- `@filametris/shared`: contratos Zod compartilhados entre API e web, com aceitação de vírgula decimal. 9 testes.
+- API REST `/api/v1` (Express 5 + TypeORM 1 + PostgreSQL) com documentação Swagger em `/api/docs`:
+  - autenticação com Argon2id, token de acesso de 15 minutos e refresh em cookie httpOnly com rotação e detecção de reutilização; recuperação e alteração de senha; perfil;
+  - multiempresa por `organization_id` com repositório que sempre filtra pela organização;
+  - despesas (categorias, recorrência, vencidas, comprovante, totais, CSV), filamentos (compras e preço médio ponderado), impressoras, insumos, embalagens, produtos (kits, imagens, arquivos), parâmetros e perfis de venda, unidades;
+  - projetos com quatro partes, cálculo pelo mesmo motor do front-end, finalização com versão imutável, reabertura, duplicação, simulação e prévia;
+  - dashboard com indicadores, séries para gráficos e listas;
+  - auditoria das alterações.
+- Migrations iniciais (esquema e dados de sistema).
+- 26 testes de integração da API contra PostgreSQL real (autenticação, isolamento entre empresas, cadastros, projetos).
+- Documentação em `docs/`.
+- Front-end `apps/web` (React 19, Vite 8, Tailwind 4, componentes no padrão shadcn/ui, TanStack Query, React Hook Form + Zod) com todas as telas: acesso, dashboard com 5 gráficos (com visão em tabela), projetos com cálculo em tempo real, calculadora rápida (salvar como projeto), produtos, filamentos, impressoras, insumos, embalagens, despesas, configurações e perfil. Tema claro e escuro, menu recolhível, layout responsivo. 9 testes.
+- Dados demonstrativos (`pnpm db:seed`): conta demo@filametris.app com empresa identificada como fictícia.
+- Imagem Docker do front-end (nginx) no Docker Compose, em http://localhost:8080.
+
+### Alterado
+
+- O MinIO saiu do Docker Compose: as imagens `minio/minio` e `minio/mc` deixaram de ser publicadas. O padrão agora é `STORAGE_DRIVER=local`; o driver S3 continua disponível para serviços compatíveis.
+- Alterar a senha encerra as sessões dos outros dispositivos; a sessão atual continua ativa.
