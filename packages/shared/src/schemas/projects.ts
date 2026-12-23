@@ -3,6 +3,7 @@ import { listQuerySchema } from '../common.js';
 import {
   LABOR_KINDS,
   PACKAGING_SCOPES,
+  PRODUCT_FILE_FORMATS,
   PROJECT_ORIGINS,
   PROJECT_STATUSES,
   QUANTITY_SCOPES,
@@ -13,6 +14,7 @@ import {
   optionalPercent,
   optionalText,
   optionalUnitCost,
+  optionalUrl,
   optionalUuid,
   quantity,
   requiredText,
@@ -122,3 +124,18 @@ export const priceSimulationSchema = z.object({
   unitPrice: unitCost(),
 });
 export type PriceSimulationInput = z.input<typeof priceSimulationSchema>;
+
+/** Print file attached to a project (STL, 3MF, G-code…), by upload or link. */
+export const projectFileSchema = z
+  .object({
+    name: requiredText(120, 'Nome'),
+    description: optionalText(1000),
+    format: z.enum(PRODUCT_FILE_FORMATS),
+    fileId: optionalUuid(),
+    externalUrl: optionalUrl(),
+  })
+  .refine((v) => !!v.fileId || !!v.externalUrl, {
+    message: 'Envie um arquivo ou informe um link externo.',
+    path: ['externalUrl'],
+  });
+export type ProjectFileInput = z.input<typeof projectFileSchema>;

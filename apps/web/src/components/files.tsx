@@ -90,23 +90,73 @@ export function FileLink({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** Image from storage through a short-lived signed URL. */
+type ImageSize = 'thumb' | 'full';
+
+// Links requested in the same moment go to the API in one request (a list of 20 products makes
+// one call, not 20).
+const queued: Record<ImageSize, Map<string, ((url: string | null) => void)[]>> = {
+  thumb: new Map(),
+  full: new Map(),
+};
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flush() {
+  flushTimer = null;
+  for (const size of ['thumb', 'full'] as const) {
+    const batch = queued[size];
+    if (!batch.size) continue;
+    queued[size] = new Map();
+    const ids = [...batch.keys()];
+    for (let i = 0; i < ids.length; i += 100) {
+      const chunk = ids.slice(i, i + 100);
+      http
+        .get<{ data: Record<string, string> }>('/files/urls', { ids: chunk.join(','), size })
+        .then((r) => chunk.forEach((id) => batch.get(id)!.forEach((cb) => cb(r.data[id] ?? null))))
+        .catch(() => chunk.forEach((id) => batch.get(id)!.forEach((cb) => cb(null))));
+    }
+  }
+}
+
+function imageUrl(fileId: string, size: ImageSize): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const list = queued[size].get(fileId) ?? [];
+    list.push((url) => (url ? resolve(url) : reject(new Error('Arquivo não encontrado.'))));
+    queued[size].set(fileId, list);
+    flushTimer ??= setTimeout(flush, 10);
+  });
+}
+
+function useImageUrl(fileId: string | null | undefined, size: ImageSize) {
+  return useQuery({
+    queryKey: ['file-url', size, fileId],
+    queryFn: () => imageUrl(fileId!, size),
+    enabled: !!fileId,
+    // The API keeps image links the same for the day, so the browser cache serves them.
+    staleTime: 6 * 60 * 60 * 1000,
+    gcTime: 12 * 60 * 60 * 1000,
+    retry: 1,
+  });
+}
+
+/**
+ * Image from storage. "thumb" (default) loads a small copy made by the API; "full" shows the
+ * small copy first and swaps to the original once it has loaded.
+ */
 export function StoredImage({
   fileId,
   alt,
   className,
+  size = 'thumb',
 }: {
   fileId: string | null | undefined;
   alt: string;
   className?: string;
+  size?: ImageSize;
 }) {
-  const { data, isError } = useQuery({
-    queryKey: ['file-url', fileId],
-    queryFn: () => http.get<{ url: string }>(`/files/${fileId}/url`),
-    enabled: !!fileId,
-    staleTime: 4 * 60 * 1000,
-  });
-  if (!fileId || isError)
+  const thumb = useImageUrl(fileId, 'thumb');
+  const full = useImageUrl(size === 'full' ? fileId : null, 'full');
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  if (!fileId || (thumb.isError && (size === 'thumb' || full.isError)))
     return (
       <div
         className={cn('flex items-center justify-center bg-muted text-muted-foreground', className)}
@@ -114,6 +164,44 @@ export function StoredImage({
         <ImageOff className="size-5" />
       </div>
     );
-  if (!data) return <div className={cn('animate-pulse bg-muted', className)} />;
-  return <img src={data.url} alt={alt} className={cn('object-cover', className)} loading="lazy" />;
+  const fullReady = size === 'full' && full.data && loadedUrl === full.data;
+  if (!thumb.data && !fullReady)
+    return (
+      <div className={cn('relative', className)}>
+        <div className="absolute inset-0 animate-pulse rounded-[inherit] bg-muted" />
+        {size === 'full' && full.data && (
+          <img
+            src={full.data}
+            alt=""
+            className="absolute inset-0 size-full rounded-[inherit] object-cover opacity-0"
+            onLoad={() => setLoadedUrl(full.data!)}
+          />
+        )}
+      </div>
+    );
+  return (
+    <div className={cn('relative overflow-hidden bg-muted', className)}>
+      {thumb.data && !fullReady && (
+        <img
+          src={thumb.data}
+          alt={alt}
+          className="absolute inset-0 size-full object-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+      {size === 'full' && full.data && (
+        <img
+          src={full.data}
+          alt={fullReady ? alt : ''}
+          className={cn(
+            'absolute inset-0 size-full object-cover transition-opacity duration-200',
+            fullReady ? 'opacity-100' : 'opacity-0',
+          )}
+          decoding="async"
+          onLoad={() => setLoadedUrl(full.data!)}
+        />
+      )}
+    </div>
+  );
 }

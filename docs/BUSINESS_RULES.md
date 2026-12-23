@@ -60,9 +60,11 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 
 - Cada produto tem uma pasta `<Empresa>/Produtos/<SKU - Nome>` (só o nome quando não há SKU; um código curto é acrescentado se dois produtos tiverem o mesmo nome). Arquivos base ficam na raiz, imagens em `Imagens` e projetos de impressão em `Projetos`.
 - O tipo do arquivo de impressão (base ou projeto) é escolhido no cadastro; o padrão é base para STL, OBJ e STEP e projeto para 3MF e G-code.
+- Arquivos de impressão de um projeto (STL, 3MF, OBJ, G-code, STEP, por envio ou link) ficam na pasta `Projetos` do produto do projeto. Projeto sem produto guarda os arquivos em `<Empresa>/Projetos/<Nome do projeto>`; ao vincular um produto, os arquivos vão para a pasta dele. Podem ser anexados em qualquer status, porque não mudam o cálculo. Ao duplicar um projeto, os arquivos não são copiados.
 - Comprovantes ficam em `<Empresa>/Despesas/<AAAA-MM>/<data> <descrição>`.
 - Um envio fica em `<Empresa>/_Envios` até ser usado por um cadastro. Arquivo removido de um cadastro, ou de um produto excluído, vai para `<Empresa>/Lixeira` e nunca é apagado automaticamente.
 - Produto duplicado recebe cópias dos arquivos, na pasta dele.
+- Imagens de produto ganham uma miniatura WebP de até 480 px em `.cache/miniaturas` (no envio e, para as antigas, ao iniciar a API). Listas mostram a miniatura; a página do produto mostra a miniatura e troca pela original quando ela termina de carregar. O link de uma imagem é o mesmo durante o dia, para o navegador guardá-la em cache.
 - Nomes repetidos na mesma pasta recebem " (2)", " (3)"…
 - O sistema só move os arquivos que ele mesmo cadastrou. Outras pastas e arquivos colocados ali (por exemplo, `<Empresa>/Backups`) nunca são alterados. Se a empresa for renomeada, os arquivos do sistema vão para a pasta com o novo nome, e o resto fica onde está.
 

@@ -159,3 +159,97 @@ describe('file folders', () => {
     expect(res.body.file.originalName).toBe('Organizadores em Três Cores.png');
   });
 });
+
+describe('project print files', () => {
+  it('stores project files in the product Projetos folder, or in Projetos/<projeto>', async () => {
+    const u = await registerUser('ArqProj');
+    const org = 'ArqProj 3D';
+    const refs = await productRefs(u, 'VAS');
+    const product = await u.api.post('/products', { name: 'Vaso', ...refs }).expect(201);
+    const base = { commercialUnits: 1, physicalPieces: 1, projectDate: '2026-12-10' };
+    const loose = await u.api.post('/projects', { name: 'Teste de suporte', ...base }).expect(201);
+    const pid = loose.body.project.id as string;
+
+    const stl = await upload(u, 'product_file', 'suporte.stl', STL);
+    const list = await u.api
+      .post(`/projects/${pid}/files`, { name: 'Suporte', format: 'stl', fileId: stl })
+      .expect(201);
+    expect(list.body.data).toHaveLength(1);
+    expect(list.body.data[0].file.originalName).toBe('suporte.stl');
+    expect(exists(org, 'Projetos', 'Teste de suporte', 'suporte.stl')).toBe(true);
+    await u.api
+      .post(`/projects/${pid}/files`, { name: 'Link', format: '3mf', externalUrl: 'https://x.y/z' })
+      .expect(201);
+    await u.api.post(`/projects/${pid}/files`, { name: 'Nada', format: 'stl' }).expect(422);
+
+    // Linking the project to a product moves its files to the product's Projetos folder.
+    await u.api
+      .put(`/projects/${pid}`, { name: 'Teste de suporte', ...base, productId: product.body.id })
+      .expect(200);
+    expect(exists(org, 'Produtos', 'VAS0001COL - Vaso', 'Projetos', 'suporte.stl')).toBe(true);
+    expect(exists(org, 'Projetos')).toBe(false);
+    // And they follow the product folder when the product is renamed.
+    await u.api.put(`/products/${product.body.id}`, { name: 'Vaso alto', ...refs }).expect(200);
+    expect(exists(org, 'Produtos', 'VAS0001COL - Vaso alto', 'Projetos', 'suporte.stl')).toBe(true);
+
+    // Removing a file, or deleting the project, moves the file to Lixeira.
+    const files = (await u.api.get(`/projects/${pid}/files`).expect(200)).body.data;
+    expect(files).toHaveLength(2);
+    const after = await u.api.delete(`/projects/${pid}/files/${files[0].id}`).expect(200);
+    expect(after.body.data).toHaveLength(1);
+    expect(exists(org, 'Lixeira', 'suporte.stl')).toBe(true);
+    const g = await upload(u, 'product_file', 'placa.gcode', STL);
+    await u.api
+      .post(`/projects/${pid}/files`, { name: 'Placa', format: 'gcode', fileId: g })
+      .expect(201);
+    await u.api.delete(`/projects/${pid}`).expect(204);
+    expect(exists(org, 'Lixeira', 'placa.gcode')).toBe(true);
+
+    // Other organizations cannot see them.
+    const other = await registerUser('Outra');
+    await other.api.get(`/projects/${pid}/files`).expect(404);
+  });
+});
+
+describe('image thumbnails', () => {
+  it('serves a small cached copy and keeps image links stable', async () => {
+    const sharp = (await import('sharp')).default;
+    const big = await sharp({
+      create: { width: 2000, height: 1500, channels: 3, background: '#3a7' },
+    })
+      .jpeg()
+      .toBuffer();
+    const u = await registerUser('Mini');
+    const img = await upload(u, 'product_image', 'foto.jpg', big);
+    const stl = await upload(u, 'product_file', 'a.stl', STL);
+
+    const a = await u.api.get(`/files/urls?ids=${img},${stl}&size=thumb`).expect(200);
+    const b = await u.api.get(`/files/urls?ids=${img}&size=thumb`).expect(200);
+    expect(Object.keys(a.body.data)).toHaveLength(2);
+    expect(a.body.data[img]).toBe(b.body.data[img]); // same link → browser cache works
+    const fetchRaw = (url: string) =>
+      request(app)
+        .get(new URL(url).pathname + new URL(url).search)
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+    const thumb = await fetchRaw(a.body.data[img]);
+    expect(thumb.headers['content-type']).toBe('image/webp');
+    expect(thumb.headers['cache-control']).toContain('max-age=86400');
+    const meta = await sharp(thumb.body as Buffer).metadata();
+    expect(Math.max(meta.width!, meta.height!)).toBe(480);
+    expect((thumb.body as Buffer).length).toBeLessThan(big.length);
+
+    const full = await fetchRaw((await u.api.get(`/files/${img}/url`).expect(200)).body.url);
+    expect(full.headers['content-type']).toBe('image/jpeg');
+    expect((full.body as Buffer).length).toBe(big.length);
+    // Files of other organizations are left out.
+    const other = await registerUser('MiniOutra');
+    const none = await other.api.get(`/files/urls?ids=${img}`).expect(200);
+    expect(none.body.data).toEqual({});
+  });
+});

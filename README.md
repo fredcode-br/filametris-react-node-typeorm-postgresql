@@ -72,9 +72,11 @@ Os arquivos enviados ficam numa pasta do computador, organizada para ser aberta 
     INF0001COL - Suporte notebook/
       arquivobase.stl          arquivos base (STL, OBJ, STEP)
       Imagens/Imagem1.png
-      Projetos/projeto1.3mf    projetos de impressão (3MF, G-code)
+      Projetos/projeto1.3mf    projetos de impressão (3MF, G-code), inclusive os dos projetos
+  Projetos/Teste de suporte/   arquivos de um projeto sem produto
   Despesas/2026-12/2026-12-10 Conta de luz.pdf
   Lixeira/                     arquivos que nenhum cadastro usa mais (nunca são apagados)
+.cache/miniaturas/             miniaturas das imagens (refeitas sozinhas se apagadas)
 ```
 
 No Docker, a pasta é `FILES_DIR` no `.env` (padrão `./arquivos`; pode ser absoluta, como `D:\Filametris\Arquivos`). Sem Docker, é `STORAGE_LOCAL_DIR`. Renomear o produto ou mudar o SKU renomeia a pasta. Ao iniciar, a API organiza arquivos enviados antes desse formato. No Linux, crie a pasta antes e dê permissão ao usuário 1000 (`sudo chown 1000 arquivos`). Em produção, `STORAGE_DRIVER=s3` usa qualquer serviço compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2...), com a mesma organização das chaves.

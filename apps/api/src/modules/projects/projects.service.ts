@@ -11,13 +11,20 @@ import {
   resolvePricingParams,
   simulatePrice,
 } from '@filametris/calc-engine';
-import type { ProjectListQuery, priceSimulationSchema, projectSchema } from '@filametris/shared';
+import type {
+  ProjectListQuery,
+  priceSimulationSchema,
+  projectFileSchema,
+  projectSchema,
+} from '@filametris/shared';
 import { Brackets, In } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';
 import { conflict, fromCalcError, notFound, unprocessable } from '../../lib/errors.js';
 import { likeTerm, paginate } from '../../lib/pagination.js';
 import { audit } from '../audit/audit.service.js';
+import { moveUnusedToTrash, syncProjectFiles } from '../files/file-folders.js';
+import { getOwnedFile, serializeFile } from '../files/files.service.js';
 import { Filament } from '../filaments/filament.entity.js';
 import { Packaging } from '../packagings/packaging.entity.js';
 import { Printer } from '../printers/printer.entity.js';
@@ -34,6 +41,7 @@ import {
   ProjectPrint,
   ProjectSupply,
 } from './project-lines.entity.js';
+import { ProjectFile } from './project-file.entity.js';
 import { Project } from './project.entity.js';
 import { loadReferenceData, trimReferenceData } from './reference-data.js';
 
@@ -452,7 +460,7 @@ export async function createProject(ctx: RequestContext, input: ProjectData) {
 }
 
 export async function updateProject(ctx: RequestContext, id: string, input: ProjectData) {
-  return ctx.transaction(async (tx) => {
+  const result = await ctx.transaction(async (tx) => {
     const repo = tx.repo(Project);
     const project = await repo.getById(id);
     assertEditable(project);
@@ -464,6 +472,9 @@ export async function updateProject(ctx: RequestContext, id: string, input: Proj
     await audit(tx, 'project', id, 'update', { name: input.name });
     return { project: await getProject(tx, id), calculationError: calcError };
   });
+  // The product may have changed: its print files follow it.
+  await syncProjectFiles(ctx, id);
+  return result;
 }
 
 async function createVersion(
@@ -626,6 +637,9 @@ export async function duplicateProject(ctx: RequestContext, id: string) {
 
 /** Only projects without versions can be deleted (they are working material). */
 export async function deleteProject(ctx: RequestContext, id: string) {
+  const fileIds = (await ctx.repo(ProjectFile).find({ where: { projectId: id } })).map(
+    (f) => f.fileId,
+  );
   await ctx.transaction(async (tx) => {
     const project = await tx.repo(Project).getById(id);
     const hasVersions = await tx.manager
@@ -642,6 +656,7 @@ export async function deleteProject(ctx: RequestContext, id: string) {
     await tx.repo(Project).remove(project);
     await audit(tx, 'project', id, 'delete', { name: project.name });
   });
+  await moveUnusedToTrash(ctx, fileIds);
 }
 
 export async function listVersions(ctx: RequestContext, id: string) {
@@ -700,4 +715,67 @@ export async function simulate(
     if (err instanceof CalcError) throw fromCalcError(err);
     throw err;
   }
+}
+
+// ─── Print files ─────────────────────────────────────────────────────────────
+
+type ProjectFileData = z.output<typeof projectFileSchema>;
+
+export async function listFiles(ctx: RequestContext, projectId: string) {
+  await ctx.repo(Project).getById(projectId);
+  const files = await ctx.repo(ProjectFile).find({
+    where: { projectId },
+    relations: { file: true },
+    order: { createdAt: 'ASC' },
+  });
+  return {
+    data: files.map((f) => ({
+      id: f.id,
+      name: f.name,
+      description: f.description,
+      format: f.format,
+      fileId: f.fileId,
+      externalUrl: f.externalUrl,
+      file: f.file ? serializeFile(f.file) : null,
+      createdAt: f.createdAt,
+    })),
+  };
+}
+
+/** Files can be attached at any status: they do not change the calculation. */
+export async function addFile(ctx: RequestContext, projectId: string, input: ProjectFileData) {
+  await ctx.repo(Project).getById(projectId);
+  if (input.fileId) await getOwnedFile(ctx, input.fileId, 'product_file');
+  const repo = ctx.repo(ProjectFile);
+  await repo.save(repo.create({ ...input, projectId }));
+  await syncProjectFiles(ctx, projectId);
+  return listFiles(ctx, projectId);
+}
+
+export async function updateFile(
+  ctx: RequestContext,
+  projectId: string,
+  fileId: string,
+  input: ProjectFileData,
+) {
+  const repo = ctx.repo(ProjectFile);
+  const f = await repo.getById(fileId);
+  if (f.projectId !== projectId) throw notFound();
+  if (input.fileId) await getOwnedFile(ctx, input.fileId, 'product_file');
+  const previous = f.fileId;
+  Object.assign(f, input);
+  await repo.save(f);
+  await syncProjectFiles(ctx, projectId);
+  await moveUnusedToTrash(ctx, [previous]);
+  return listFiles(ctx, projectId);
+}
+
+export async function removeFile(ctx: RequestContext, projectId: string, fileId: string) {
+  const repo = ctx.repo(ProjectFile);
+  const f = await repo.getById(fileId);
+  if (f.projectId !== projectId) throw notFound();
+  const stored = f.fileId;
+  await repo.remove(f);
+  await moveUnusedToTrash(ctx, [stored]);
+  return listFiles(ctx, projectId);
 }
