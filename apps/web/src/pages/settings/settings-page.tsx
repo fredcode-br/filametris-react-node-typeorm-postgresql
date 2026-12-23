@@ -16,6 +16,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import { CategoriesManager } from '@/components/categories-manager';
+import { ColorsManager } from '@/components/colors-manager';
 import { useConfirm } from '@/components/confirm';
 import { Field, handleFormError } from '@/components/form';
 import { ArchivedToggle } from '@/components/list-controls';
@@ -66,7 +67,7 @@ export default function SettingsPage() {
           <TabsTrigger value="profiles">Perfis de venda</TabsTrigger>
           <TabsTrigger value="units">Unidades</TabsTrigger>
           <TabsTrigger value="materials">Materiais</TabsTrigger>
-          <TabsTrigger value="categories">Categorias</TabsTrigger>
+          <TabsTrigger value="categories">Categorias e cores</TabsTrigger>
         </TabsList>
         <TabsContent value="params">
           <ParametersTab />
@@ -88,6 +89,7 @@ export default function SettingsPage() {
             withSubcategories={false}
             title="Insumos"
           />
+          <ColorsManager />
         </TabsContent>
       </Tabs>
     </>

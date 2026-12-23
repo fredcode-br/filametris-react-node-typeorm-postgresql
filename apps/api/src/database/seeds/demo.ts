@@ -16,6 +16,7 @@ import {
   packagingSchema,
   pricingProfileSchema,
   printerSchema,
+  productCategorySchema,
   productSchema,
   projectSchema,
   registerSchema,
@@ -283,11 +284,20 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
   );
 
   // ─── Products ──────────────────────────────────────────────────────────────
+  // Category + color → automatic SKU (e.g. DEC0001BRA).
+  const category = async (name: string, code: string) =>
+    (await products.createCategory(ctx, productCategorySchema.parse({ name, code }))).id;
+  const decor = await category('Decoração', 'DEC');
+  const accessories = await category('Acessórios', 'ACE');
+  const kits = await category('Kits', 'KIT');
+  const colors = await products.listColors(ctx);
+  const color = (code: string) => colors.find((c) => c.code === code)!.id;
   const vase = await products.createProduct(
     ctx,
     productSchema.parse({
       name: 'Vaso geométrico P',
-      sku: 'VASO-GEO-P',
+      categoryId: decor,
+      colorId: color('BRA'),
       description: 'Vaso decorativo facetado, 10 cm.',
       commercialUse: 'yes',
       licenseType: 'Modelo próprio',
@@ -297,7 +307,8 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
     ctx,
     productSchema.parse({
       name: 'Chaveiro personalizado',
-      sku: 'CHAV-01',
+      categoryId: accessories,
+      colorId: color('COL'),
       description: 'Chaveiro com nome, duas cores.',
       commercialUse: 'yes',
       licenseType: 'Modelo próprio',
@@ -307,7 +318,8 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
     ctx,
     productSchema.parse({
       name: 'Ímãs de geladeira (par)',
-      sku: 'IMA-PAR',
+      categoryId: decor,
+      colorId: color('COL'),
       piecesPerUnit: 2,
       commercialUse: 'unknown',
       licenseType: 'CC BY (exemplo)',
@@ -318,7 +330,8 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
     ctx,
     productSchema.parse({
       name: 'Kit presente decoração',
-      sku: 'KIT-DECOR',
+      categoryId: kits,
+      colorId: color('COL'),
       isKit: true,
       components: [
         { name: 'Vaso geométrico P', quantity: '1', componentProductId: vase.id },

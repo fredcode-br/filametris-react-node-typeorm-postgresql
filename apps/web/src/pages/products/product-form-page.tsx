@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { COMMERCIAL_USE, PRODUCT_STATUSES, productSchema } from '@filametris/shared';
+import { COMMERCIAL_USE, PRODUCT_STATUSES, formatSku, productSchema } from '@filametris/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useFieldArray, useForm } from 'react-hook-form';
@@ -16,8 +16,13 @@ import { Checkbox, Input, NativeSelect, Textarea } from '@/components/ui/input';
 import { http } from '@/lib/api';
 import { toInput } from '@/lib/format';
 import { COMMERCIAL_USE_LABELS, PRODUCT_STATUS } from '@/lib/labels';
-import { useDetail, useProductCategories, useProductOptions } from '@/lib/queries';
-import type { Product } from '@/lib/types';
+import {
+  useDetail,
+  useProductCategories,
+  useProductColors,
+  useProductOptions,
+} from '@/lib/queries';
+import type { Category, Product, ProductColor } from '@/lib/types';
 
 type In = z.input<typeof productSchema>;
 type Out = z.output<typeof productSchema>;
@@ -35,6 +40,7 @@ function ProductForm({ product }: { product: Product | null }) {
   const qc = useQueryClient();
   const categories = useProductCategories();
   const products = useProductOptions();
+  const colors = useProductColors();
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(productSchema),
     defaultValues: {
@@ -43,6 +49,7 @@ function ProductForm({ product }: { product: Product | null }) {
       description: product?.description ?? '',
       categoryId: product?.categoryId ?? '',
       subcategoryId: product?.subcategoryId ?? '',
+      colorId: product?.colorId ?? '',
       isKit: product?.isKit ?? false,
       piecesPerUnit: product?.piecesPerUnit ?? 1,
       modelUrl: product?.modelUrl ?? '',
@@ -64,6 +71,18 @@ function ProductForm({ product }: { product: Product | null }) {
   });
   const components = useFieldArray({ control: form.control, name: 'components' });
   const isKit = form.watch('isKit');
+  const categoryId = form.watch('categoryId');
+  const colorId = form.watch('colorId');
+  const category = (categories.data ?? []).find((c) => c.id === categoryId);
+  const color = (colors.data ?? []).find((c) => c.id === colorId);
+  // Archived color still shown when the product uses it.
+  const colorOptions = [
+    ...(colors.data ?? []),
+    ...(product?.color && !colors.data?.some((c) => c.id === product.colorId)
+      ? [product.color]
+      : []),
+  ];
+  const sku = skuPreview(product, category, color);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -103,9 +122,28 @@ function ProductForm({ product }: { product: Product | null }) {
                 <Field label="Nome" error={e.name?.message} required className="sm:col-span-2">
                   {(p) => <Input {...p} {...form.register('name')} />}
                 </Field>
-                <Field label="SKU / código" error={e.sku?.message}>
-                  {(p) => <Input {...p} className="font-mono" {...form.register('sku')} />}
-                </Field>
+                {sku ? (
+                  <Field key="sku-auto" label="SKU" hint={sku.hint}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        className="font-mono"
+                        value={sku.value}
+                        readOnly
+                        tabIndex={-1}
+                      />
+                    )}
+                  </Field>
+                ) : (
+                  <Field
+                    key="sku-manual"
+                    label="SKU / código"
+                    error={e.sku?.message}
+                    hint="Escolha categoria e cor para gerar automaticamente."
+                  >
+                    {(p) => <Input {...p} className="font-mono" {...form.register('sku')} />}
+                  </Field>
+                )}
                 <Field label="Status" error={e.status?.message}>
                   {(p) => (
                     <NativeSelect {...p} {...form.register('status')}>
@@ -118,6 +156,31 @@ function ProductForm({ product }: { product: Product | null }) {
                   )}
                 </Field>
                 <CategoryFields form={form} categories={categories.data ?? []} />
+                <Field label="Cor" error={e.colorId?.message}>
+                  {(p) => (
+                    <div className="flex items-center gap-2">
+                      <span
+                        aria-hidden
+                        className="size-5 shrink-0 rounded-full border"
+                        style={{
+                          background:
+                            color?.hexColor ??
+                            (color
+                              ? 'conic-gradient(#e33,#fc3,#3c6,#39f,#c3f,#e33)'
+                              : 'transparent'),
+                        }}
+                      />
+                      <NativeSelect {...p} {...form.register('colorId')}>
+                        <option value="">— Sem cor —</option>
+                        {colorOptions.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} ({c.code})
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                  )}
+                </Field>
                 <Field
                   label="Peças por unidade vendida"
                   error={e.piecesPerUnit?.message}
@@ -291,4 +354,31 @@ function ProductForm({ product }: { product: Product | null }) {
       </form>
     </>
   );
+}
+
+/** What the API will set as SKU (see formatSku); null when the SKU is typed by hand. */
+function skuPreview(
+  product: Product | null,
+  category: Category | undefined,
+  color: ProductColor | undefined,
+): { value: string; hint: string } | null {
+  if (!category || !color) return null;
+  if (product?.sku && product.skuNumber !== null) {
+    if (product.categoryId === category.id && product.colorId === color.id)
+      return { value: product.sku, hint: 'Gerado automaticamente.' };
+    if (product.categoryId === category.id)
+      return {
+        value: formatSku(product.sku.slice(0, 3), product.skuNumber, color.code),
+        hint: 'Mesmo número, nova cor.',
+      };
+  }
+  if (!category.code)
+    return {
+      value: '',
+      hint: 'Defina o código de 3 letras desta categoria em Configurações › Categorias.',
+    };
+  return {
+    value: formatSku(category.code, (category.skuSequence ?? 0) + 1, color.code),
+    hint: 'Gerado ao salvar; o número pode mudar se outro produto for salvo antes.',
+  };
 }

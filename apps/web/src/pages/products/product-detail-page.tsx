@@ -53,7 +53,9 @@ export default function ProductDetailPage() {
             {p.archivedAt && <Badge variant="outline">Arquivado</Badge>}
           </span>
         }
-        description={[p.sku, p.category?.name, p.subcategory?.name].filter(Boolean).join(' · ')}
+        description={[p.sku, p.category?.name, p.subcategory?.name, p.color?.name]
+          .filter(Boolean)
+          .join(' · ')}
         actions={
           <>
             <Button variant="outline" asChild>

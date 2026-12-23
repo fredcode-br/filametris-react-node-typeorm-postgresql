@@ -11,6 +11,7 @@ import {
 import { TenantEntity } from '../../database/tenant.entity.js';
 import { StoredFile } from '../files/stored-file.entity.js';
 import { ProductCategory } from './product-category.entity.js';
+import { ProductColor } from './product-color.entity.js';
 import { ProductComponent } from './product-component.entity.js';
 import { ProductFile } from './product-file.entity.js';
 import { ProductImage } from './product-image.entity.js';
@@ -31,6 +32,10 @@ export class Product extends TenantEntity {
   @Column({ type: 'varchar', length: 60, nullable: true })
   sku: string | null;
 
+  /** Number in the category's sequence when the SKU was generated automatically. */
+  @Column({ type: 'int', nullable: true })
+  skuNumber: number | null;
+
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
@@ -47,6 +52,13 @@ export class Product extends TenantEntity {
   @ManyToOne(() => ProductCategory, { onDelete: 'RESTRICT', nullable: true })
   @JoinColumn({ name: 'subcategory_id' })
   subcategory: Relation<ProductCategory> | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  colorId: string | null;
+
+  @ManyToOne(() => ProductColor, { onDelete: 'RESTRICT', nullable: true })
+  @JoinColumn({ name: 'color_id' })
+  color: Relation<ProductColor> | null;
 
   @Column({ type: 'uuid', nullable: true })
   mainImageFileId: string | null;

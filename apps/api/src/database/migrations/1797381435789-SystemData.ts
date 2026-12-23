@@ -9,7 +9,9 @@ export class SystemData1797381435789 implements MigrationInterface {
   name = 'SystemData1797381435789';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`CREATE UNIQUE INDEX "uq_users_email_lower" ON "users" (lower("email"))`);
+    await queryRunner.query(
+      `CREATE UNIQUE INDEX "uq_users_email_lower" ON "users" (lower("email"))`,
+    );
     await queryRunner.query(`
       INSERT INTO "units" ("organization_id", "code", "name", "dimension", "factor_to_base") VALUES
         (NULL, 'un', 'Unidade', 'count', 1),

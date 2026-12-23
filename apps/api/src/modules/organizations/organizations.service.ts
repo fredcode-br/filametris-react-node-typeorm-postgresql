@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { ExpenseCategory } from '../expenses/expense-category.entity.js';
 import { FilamentMaterial } from '../filaments/filament-material.entity.js';
+import { ProductColor } from '../products/product-color.entity.js';
 import { PricingProfile } from '../settings/pricing-profile.entity.js';
 import { PricingSettings } from '../settings/pricing-settings.entity.js';
 import { SupplyCategory } from '../supplies/supply-category.entity.js';
@@ -10,6 +11,7 @@ import {
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_FILAMENT_MATERIALS,
   DEFAULT_PRICING_SETTINGS,
+  DEFAULT_PRODUCT_COLORS,
   DEFAULT_SUPPLY_CATEGORIES,
 } from './defaults.js';
 import { OrganizationMember } from './organization-member.entity.js';
@@ -58,6 +60,9 @@ export async function createOrganization(
   await manager
     .getRepository(SupplyCategory)
     .insert(DEFAULT_SUPPLY_CATEGORIES.map((n) => ({ organizationId, name: n })));
+  await manager
+    .getRepository(ProductColor)
+    .insert(DEFAULT_PRODUCT_COLORS.map((c) => ({ organizationId, ...c })));
   const direct = await manager
     .getRepository(PricingProfile)
     .save(

@@ -2,6 +2,7 @@ import {
   booleanish,
   idParamsSchema,
   productCategorySchema,
+  productColorSchema,
   productFileSchema,
   productImagesSchema,
   productListQuerySchema,
@@ -46,6 +47,36 @@ route(productsRouter, {
   handler: ({ ctx, params, body }) => service.updateCategory(ctx, params.id, body),
 });
 archiveRoutes(productsRouter, '/product-categories', tag, 'categoria', service.setCategoryArchived);
+
+route(productsRouter, {
+  method: 'get',
+  path: '/product-colors',
+  tag,
+  summary: 'Cores de produtos (o código de 3 letras vai no fim do SKU)',
+  query: z.object({ archived: booleanish().optional() }),
+  handler: async ({ ctx, query }) => ({
+    data: await service.listColors(ctx, query.archived === true),
+  }),
+});
+route(productsRouter, {
+  method: 'post',
+  path: '/product-colors',
+  tag,
+  summary: 'Criar cor de produto',
+  status: 201,
+  body: productColorSchema,
+  handler: ({ ctx, body }) => service.createColor(ctx, body),
+});
+route(productsRouter, {
+  method: 'put',
+  path: '/product-colors/:id',
+  tag,
+  summary: 'Editar cor de produto',
+  params: idParamsSchema,
+  body: productColorSchema,
+  handler: ({ ctx, params, body }) => service.updateColor(ctx, params.id, body),
+});
+archiveRoutes(productsRouter, '/product-colors', tag, 'cor', service.setColorArchived);
 
 route(productsRouter, {
   method: 'get',

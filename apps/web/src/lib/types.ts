@@ -30,6 +30,16 @@ export interface Category extends Timestamps {
   isSystem?: boolean;
   archivedAt: string | null;
   subcategories?: Category[];
+  /** Product categories only: SKU code and last SKU number used. */
+  code?: string | null;
+  skuSequence?: number;
+}
+
+export interface ProductColor extends Timestamps {
+  name: string;
+  code: string;
+  hexColor: string | null;
+  archivedAt: string | null;
 }
 
 export interface PricingSettings extends Timestamps {
@@ -274,6 +284,9 @@ export interface Product extends Timestamps {
   category: Named | null;
   subcategoryId: string | null;
   subcategory: Named | null;
+  colorId: string | null;
+  color: ProductColor | null;
+  skuNumber: number | null;
   mainImageFileId: string | null;
   isKit: boolean;
   piecesPerUnit: number;

@@ -5,6 +5,7 @@ import { useConfirm } from '@/components/confirm';
 import { StoredImage } from '@/components/files';
 import { ArchivedToggle, Pagination, SearchInput } from '@/components/list-controls';
 import { EmptyState, ErrorState, LoadingRows, PageHeader, StatusBadge } from '@/components/page';
+import { ColorSwatch } from '@/components/colors-manager';
 import { RowActions } from '@/components/row-actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -138,6 +139,7 @@ export default function ProductsPage() {
                   <TH>Produto</TH>
                   <TH>SKU</TH>
                   <TH>Categoria</TH>
+                  <TH>Cor</TH>
                   <TH>Status</TH>
                   <TH />
                 </TR>
@@ -170,6 +172,15 @@ export default function ProductsPage() {
                     <TD className="text-muted-foreground">
                       {p.category?.name ?? '—'}
                       {p.subcategory && <span className="text-xs"> / {p.subcategory.name}</span>}
+                    </TD>
+                    <TD className="text-muted-foreground">
+                      {p.color ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <ColorSwatch color={p.color} /> {p.color.name}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </TD>
                     <TD>
                       <StatusBadge map={PRODUCT_STATUS} value={p.status} />

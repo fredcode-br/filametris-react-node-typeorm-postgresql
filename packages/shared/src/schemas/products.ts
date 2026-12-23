@@ -6,15 +6,32 @@ import {
   optionalText,
   optionalUrl,
   optionalUuid,
+  hexColor,
   quantity,
   requiredText,
+  skuCode,
 } from '../primitives.js';
 
-export const productCategorySchema = z.object({
-  name: requiredText(80, 'Nome'),
-  parentId: optionalUuid(),
-});
+/** Main categories need a unique 3-letter code (used in SKUs); subcategories have none. */
+export const productCategorySchema = z
+  .object({
+    name: requiredText(80, 'Nome'),
+    parentId: optionalUuid(),
+    code: z.preprocess((v) => (v === '' || v === undefined ? null : v), skuCode().nullable()),
+  })
+  .refine((v) => !!v.parentId || !!v.code, {
+    message: 'Informe o código de 3 letras da categoria.',
+    path: ['code'],
+  })
+  .transform((v) => ({ ...v, code: v.parentId ? null : v.code }));
 export type ProductCategoryInput = z.input<typeof productCategorySchema>;
+
+export const productColorSchema = z.object({
+  name: requiredText(40, 'Nome'),
+  code: skuCode(),
+  hexColor: hexColor(),
+});
+export type ProductColorInput = z.input<typeof productColorSchema>;
 
 export const productComponentSchema = z.object({
   name: requiredText(120, 'Nome do componente'),
@@ -38,6 +55,8 @@ export const productSchema = z
     description: optionalText(4000),
     categoryId: optionalUuid(),
     subcategoryId: optionalUuid(),
+    /** With category and color set, the SKU is generated automatically and `sku` is ignored. */
+    colorId: optionalUuid(),
     isKit: z.boolean().default(false),
     piecesPerUnit: z.coerce
       .number()
@@ -85,6 +104,7 @@ export type ProductImagesInput = z.input<typeof productImagesSchema>;
 export const productListQuerySchema = listQuerySchema.extend({
   categoryId: z.uuid().optional(),
   subcategoryId: z.uuid().optional(),
+  colorId: z.uuid().optional(),
   isKit: booleanish().optional(),
   status: z.enum(PRODUCT_STATUSES).optional(),
 });

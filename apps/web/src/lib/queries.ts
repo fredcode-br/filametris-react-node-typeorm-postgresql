@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { errorMessage, http } from './api';
 import type {
   Category,
+  ProductColor,
   Filament,
   FilamentMaterial,
   Packaging,
@@ -63,6 +64,8 @@ export const useSupplyCategories = (archived = false) =>
   useSimpleList<Category>('supply-categories', { archived });
 export const useProductCategories = (archived = false) =>
   useSimpleList<Category>('product-categories', { archived });
+export const useProductColors = (archived = false) =>
+  useSimpleList<ProductColor>('product-colors', { archived });
 export const usePricingProfiles = () => useSimpleList<PricingProfile>('pricing-profiles');
 
 export const useSettings = () =>

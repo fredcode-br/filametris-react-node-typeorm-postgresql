@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { optionalUuid, requiredText } from '@filametris/shared';
+import { optionalUuid, requiredText, suggestCode } from '@filametris/shared';
 import { Field, handleFormError } from '@/components/form';
 import { EmptyState, LoadingRows } from '@/components/page';
 import { RowActions } from '@/components/row-actions';
@@ -24,7 +24,11 @@ import type { Category } from '@/lib/types';
 import { ArchivedToggle } from './list-controls';
 import { useQuery } from '@tanstack/react-query';
 
-const schema = z.object({ name: requiredText(80, 'Nome'), parentId: optionalUuid() });
+const schema = z.object({
+  name: requiredText(80, 'Nome'),
+  parentId: optionalUuid(),
+  code: z.string().optional(),
+});
 type FormIn = z.input<typeof schema>;
 type FormOut = z.output<typeof schema>;
 
@@ -85,6 +89,11 @@ export function CategoriesManager({
                 {depth ? '↳ ' : ''}
                 {cat.name}
               </span>
+              {cat.code && (
+                <Badge variant="outline" className="font-mono">
+                  {cat.code}
+                </Badge>
+              )}
               {cat.isSystem && <Badge variant="secondary">Padrão</Badge>}
               {cat.archivedAt && <Badge variant="outline">Arquivada</Badge>}
               <div className="ml-auto">
@@ -122,6 +131,7 @@ export function CategoriesManager({
                 setEditing(null);
               }}
               resource={resource}
+              withCode={resource === 'product-categories'}
             />
           )}
         </DialogContent>
@@ -135,20 +145,30 @@ function CategoryForm({
   parents,
   onSaved,
   resource,
+  withCode,
 }: {
   category: Category | null;
   parents: Category[];
   onSaved: () => void;
   resource: string;
+  withCode: boolean;
 }) {
   const form = useForm<FormIn, unknown, FormOut>({
     resolver: zodResolver(schema),
-    defaultValues: { name: category?.name ?? '', parentId: category?.parentId ?? '' },
+    defaultValues: {
+      name: category?.name ?? '',
+      parentId: category?.parentId ?? '',
+      code: category?.code ?? '',
+    },
   });
-  const onSubmit = form.handleSubmit(async (values) => {
+  // New category: suggest the code from the name until the user types one.
+  const [codeTouched, setCodeTouched] = useState(!!category?.code);
+  const isSub = !!form.watch('parentId');
+  const onSubmit = form.handleSubmit(async ({ code, ...values }) => {
     try {
-      if (category) await http.put(`/${resource}/${category.id}`, values);
-      else await http.post(`/${resource}`, values);
+      const body = withCode ? { ...values, code: isSub ? null : code } : values;
+      if (category) await http.put(`/${resource}/${category.id}`, body);
+      else await http.post(`/${resource}`, body);
       onSaved();
     } catch (err) {
       handleFormError(form, err);
@@ -161,8 +181,46 @@ function CategoryForm({
         <DialogTitle>{category ? 'Editar categoria' : 'Nova categoria'}</DialogTitle>
       </DialogHeader>
       <Field label="Nome" error={e.name?.message} required>
-        {(p) => <Input {...p} {...form.register('name')} autoFocus />}
+        {(p) => {
+          const reg = form.register('name');
+          return (
+            <Input
+              {...p}
+              {...reg}
+              autoFocus
+              onChange={(ev) => {
+                void reg.onChange(ev);
+                if (withCode && !codeTouched) form.setValue('code', suggestCode(ev.target.value));
+              }}
+            />
+          );
+        }}
       </Field>
+      {withCode && !isSub && (
+        <Field
+          label="Código do SKU"
+          error={e.code?.message}
+          required
+          hint="3 letras, únicas na empresa. Vai no início do SKU (ex.: INF0001COL). Mudar o código não altera SKUs já gerados."
+        >
+          {(p) => {
+            const reg = form.register('code');
+            return (
+              <Input
+                {...p}
+                {...reg}
+                maxLength={3}
+                className="w-28 font-mono uppercase"
+                onChange={(ev) => {
+                  setCodeTouched(true);
+                  ev.target.value = ev.target.value.toUpperCase();
+                  void reg.onChange(ev);
+                }}
+              />
+            );
+          }}
+        </Field>
+      )}
       {parents.length > 0 && (
         <Field
           label="Subcategoria de"

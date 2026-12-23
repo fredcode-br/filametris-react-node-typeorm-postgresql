@@ -1,11 +1,13 @@
-import type {
-  ProductListQuery,
-  productCategorySchema,
-  productFileSchema,
-  productImagesSchema,
-  productSchema,
+import {
+  formatSku,
+  type ProductListQuery,
+  type productCategorySchema,
+  type productColorSchema,
+  type productFileSchema,
+  type productImagesSchema,
+  type productSchema,
 } from '@filametris/shared';
-import { Brackets, IsNull } from 'typeorm';
+import { Brackets, IsNull, Not } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';
 import { conflict, notFound, unprocessable } from '../../lib/errors.js';
@@ -14,6 +16,7 @@ import { getOwnedFile, serializeFile } from '../files/files.service.js';
 import { ProjectCalculation } from '../projects/project-history.entity.js';
 import { Project } from '../projects/project.entity.js';
 import { ProductCategory } from './product-category.entity.js';
+import { ProductColor } from './product-color.entity.js';
 import { ProductComponent } from './product-component.entity.js';
 import { ProductFile } from './product-file.entity.js';
 import { ProductImage } from './product-image.entity.js';
@@ -48,8 +51,27 @@ export async function createCategory(
   input: Out<typeof productCategorySchema>,
 ) {
   await validateParent(ctx, input.parentId);
+  await assertCodeFree(ctx, ProductCategory, input.code, 'categoria');
   const repo = ctx.repo(ProductCategory);
   return repo.save(repo.create(input));
+}
+
+/** Codes are unique per organization, archived records included, so a SKU prefix never repeats. */
+async function assertCodeFree(
+  ctx: RequestContext,
+  entity: typeof ProductCategory | typeof ProductColor,
+  code: string | null,
+  label: string,
+  selfId?: string,
+) {
+  if (!code) return;
+  const other = await ctx.repo<ProductCategory | ProductColor>(entity).findOne({
+    where: { code, ...(selfId ? { id: Not(selfId) } : {}) },
+  });
+  if (other) {
+    const message = `O código ${code} já é usado pela ${label} "${other.name}".`;
+    throw conflict(message, [{ path: 'code', message }]);
+  }
 }
 
 export async function updateCategory(
@@ -64,7 +86,11 @@ export async function updateCategory(
     if (input.parentId && (await repo.exists({ parentId: id }))) {
       throw unprocessable('Esta categoria tem subcategorias e não pode virar subcategoria.');
     }
+    if (input.parentId && (await ctx.repo(Product).exists({ categoryId: id }))) {
+      throw unprocessable('Esta categoria tem produtos e não pode virar subcategoria.');
+    }
   }
+  await assertCodeFree(ctx, ProductCategory, input.code, 'categoria', id);
   Object.assign(c, input);
   return repo.save(c);
 }
@@ -74,6 +100,101 @@ export async function setCategoryArchived(ctx: RequestContext, id: string, archi
   const c = await repo.getById(id);
   c.archivedAt = archived ? new Date() : null;
   return repo.save(c);
+}
+
+// ─── Colors ──────────────────────────────────────────────────────────────────
+
+export async function listColors(ctx: RequestContext, includeArchived = false) {
+  return ctx.repo(ProductColor).find({
+    where: includeArchived ? {} : { archivedAt: IsNull() },
+    order: { name: 'ASC' },
+  });
+}
+
+export async function createColor(ctx: RequestContext, input: Out<typeof productColorSchema>) {
+  await assertCodeFree(ctx, ProductColor, input.code, 'cor');
+  const repo = ctx.repo(ProductColor);
+  return repo.save(repo.create(input));
+}
+
+export async function updateColor(
+  ctx: RequestContext,
+  id: string,
+  input: Out<typeof productColorSchema>,
+) {
+  const repo = ctx.repo(ProductColor);
+  const c = await repo.getById(id);
+  await assertCodeFree(ctx, ProductColor, input.code, 'cor', id);
+  Object.assign(c, input);
+  return repo.save(c);
+}
+
+export async function setColorArchived(ctx: RequestContext, id: string, archived: boolean) {
+  const repo = ctx.repo(ProductColor);
+  const c = await repo.getById(id);
+  c.archivedAt = archived ? new Date() : null;
+  return repo.save(c);
+}
+
+// ─── SKU ─────────────────────────────────────────────────────────────────────
+
+/** Takes the next number of the category's sequence (row lock: safe with concurrent saves). */
+async function nextSkuNumber(ctx: RequestContext, categoryId: string): Promise<number> {
+  const rows: { sku_sequence: number }[] = await ctx.manager.query(
+    `UPDATE "product_categories" SET "sku_sequence" = "sku_sequence" + 1
+     WHERE "id" = $1 AND "organization_id" = $2 RETURNING "sku_sequence"`,
+    [categoryId, ctx.organizationId],
+  );
+  // TypeORM returns [rows, count] for UPDATE ... RETURNING on PostgreSQL.
+  const list = (Array.isArray(rows[0]) ? rows[0] : rows) as { sku_sequence: number }[];
+  return Number(list[0]!.sku_sequence);
+}
+
+/**
+ * Automatic SKU (see formatSku): generated when the product has category and color.
+ * The number is kept while the category stays the same, so changing only the color swaps
+ * the suffix. Without category or color the typed SKU (optional) is kept.
+ */
+async function applySku(
+  ctx: RequestContext,
+  product: Product,
+  previous: { categoryId: string | null; colorId: string | null; sku: string | null } | null,
+) {
+  if (!product.categoryId || !product.colorId) {
+    product.skuNumber = null;
+    return;
+  }
+  const unchanged =
+    previous &&
+    previous.categoryId === product.categoryId &&
+    previous.colorId === product.colorId &&
+    product.skuNumber !== null;
+  if (unchanged) {
+    product.sku = previous.sku;
+    return;
+  }
+  const category = await ctx.repo(ProductCategory).getById(product.categoryId);
+  const color = await ctx.repo(ProductColor).getById(product.colorId, {}, 'Cor não encontrada.');
+  if (!category.code)
+    throw unprocessable(`Defina o código de 3 letras da categoria "${category.name}".`);
+  const keepNumber = previous?.categoryId === product.categoryId && product.skuNumber !== null;
+  let number = keepNumber ? product.skuNumber! : await nextSkuNumber(ctx, category.id);
+  // Skip numbers already taken (e.g. a SKU typed by hand before automatic SKUs existed).
+  for (let i = 0; i < 1000; i++) {
+    const sku = formatSku(category.code, number, color.code);
+    const taken = await ctx.repo(Product).exists({
+      sku,
+      archivedAt: IsNull(),
+      ...(product.id ? { id: Not(product.id) } : {}),
+    });
+    if (!taken) {
+      product.sku = sku;
+      product.skuNumber = number;
+      return;
+    }
+    number = await nextSkuNumber(ctx, category.id);
+  }
+  throw conflict('Não foi possível gerar um SKU livre para esta categoria.');
 }
 
 // ─── Products ────────────────────────────────────────────────────────────────
@@ -92,11 +213,13 @@ export async function listProducts(ctx: RequestContext, q: ProductListQuery) {
     .repo(Product)
     .qb('p')
     .leftJoinAndSelect('p.category', 'category')
-    .leftJoinAndSelect('p.subcategory', 'subcategory');
+    .leftJoinAndSelect('p.subcategory', 'subcategory')
+    .leftJoinAndSelect('p.color', 'color');
   qb.andWhere(q.archived ? 'p.archivedAt IS NOT NULL' : 'p.archivedAt IS NULL');
   if (q.categoryId) qb.andWhere('p.categoryId = :categoryId', { categoryId: q.categoryId });
   if (q.subcategoryId)
     qb.andWhere('p.subcategoryId = :subcategoryId', { subcategoryId: q.subcategoryId });
+  if (q.colorId) qb.andWhere('p.colorId = :colorId', { colorId: q.colorId });
   if (q.isKit !== undefined) qb.andWhere('p.isKit = :isKit', { isKit: q.isKit });
   if (q.status) qb.andWhere('p.status = :status', { status: q.status });
   if (q.search) {
@@ -114,7 +237,7 @@ export async function listProducts(ctx: RequestContext, q: ProductListQuery) {
 
 export async function getProduct(ctx: RequestContext, id: string) {
   const p = await ctx.repo(Product).getById(id, {
-    relations: { category: true, subcategory: true, mainImageFile: true },
+    relations: { category: true, subcategory: true, color: true, mainImageFile: true },
   });
   // Sequential: also called inside transactions, whose single connection cannot run queries in parallel.
   const images = await ctx
@@ -165,6 +288,7 @@ async function validateProduct(
     if (s.parentId !== input.categoryId)
       throw unprocessable('A subcategoria não pertence à categoria selecionada.');
   }
+  if (input.colorId) await ctx.repo(ProductColor).getById(input.colorId, {}, 'Cor não encontrada.');
   if (!input.isKit && input.piecesPerUnit < 1) throw unprocessable('Peças por unidade inválido.');
   const componentIds = input.components
     .map((c) => c.componentProductId)
@@ -194,9 +318,9 @@ export async function createProduct(ctx: RequestContext, input: Out<typeof produ
     await validateProduct(tx, input);
     const { components, ...data } = input;
     const repo = tx.repo(Product);
-    const saved = await repo.save(
-      repo.create({ ...data, piecesPerUnit: data.isKit ? data.piecesPerUnit : data.piecesPerUnit }),
-    );
+    const product = repo.create({ ...data, skuNumber: null });
+    await applySku(tx, product, null);
+    const saved = await repo.save(product);
     await replaceComponents(tx, saved.id, components);
     return getProduct(tx, saved.id);
   });
@@ -212,7 +336,9 @@ export async function updateProduct(
     const p = await repo.getById(id);
     await validateProduct(tx, input, id);
     const { components, ...data } = input;
+    const previous = { categoryId: p.categoryId, colorId: p.colorId, sku: p.sku };
     Object.assign(p, data);
+    await applySku(tx, p, previous);
     await repo.save(p);
     await replaceComponents(tx, id, components);
     return getProduct(tx, id);
@@ -240,9 +366,14 @@ export async function duplicateProduct(ctx: RequestContext, id: string) {
       files: _f,
       ...data
     } = p;
-    const copy = await repo.save(
-      repo.create({ ...data, name: `${p.name} (cópia)`.slice(0, 120), sku: null }),
-    );
+    const draft = repo.create({
+      ...data,
+      name: `${p.name} (cópia)`.slice(0, 120),
+      sku: null,
+      skuNumber: null,
+    });
+    await applySku(tx, draft, null);
+    const copy = await repo.save(draft);
     await replaceComponents(
       tx,
       copy.id,

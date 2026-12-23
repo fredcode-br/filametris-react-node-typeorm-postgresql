@@ -24,6 +24,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Dados demonstrativos (`pnpm db:seed`): conta demo@filametris.app com empresa identificada como fictícia.
 - Imagem Docker do front-end (nginx) no Docker Compose, em http://localhost:8080.
 
+- SKU automático de produtos no formato `INF0001COL` (código da categoria + número sequencial na categoria + código da cor). As categorias de produto têm código de 3 letras único, e há um cadastro de cores (16 cores iniciais). O produto passa a ter cor. Migração `ProductSku` cria as cores e os códigos das categorias que já existiam.
+
 ### Alterado
 
 - O MinIO saiu do Docker Compose: as imagens `minio/minio` e `minio/mc` deixaram de ser publicadas. O padrão agora é `STORAGE_DRIVER=local`; o driver S3 continua disponível para serviços compatíveis.

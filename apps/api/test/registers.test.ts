@@ -208,6 +208,75 @@ describe('products', () => {
     expect(list.body.meta.total).toBe(2);
   });
 
+  it('generates the SKU from category code, sequence and color code', async () => {
+    const u = await registerUser('Sku');
+    const colors = (await u.api.get('/product-colors')).body.data as {
+      id: string;
+      code: string;
+    }[];
+    const col = colors.find((c) => c.code === 'COL')!;
+    const pre = colors.find((c) => c.code === 'PRE')!;
+    expect(colors.length).toBeGreaterThanOrEqual(16);
+
+    await u.api.post('/product-categories', { name: 'Informática' }).expect(422);
+    const inf = await u.api
+      .post('/product-categories', { name: 'Informática', code: 'inf' })
+      .expect(201);
+    expect(inf.body.code).toBe('INF');
+    const dup = await u.api
+      .post('/product-categories', { name: 'Infantil', code: 'INF' })
+      .expect(409);
+    expect(dup.body.error.details[0].path).toBe('code');
+    const dec = await u.api
+      .post('/product-categories', { name: 'Decoração', code: 'DEC' })
+      .expect(201);
+
+    const base = { categoryId: inf.body.id, colorId: col.id };
+    const first = await u.api
+      .post('/products', { name: 'Suporte notebook', sku: 'IGNORED', ...base })
+      .expect(201);
+    expect(first.body.sku).toBe('INF0001COL');
+    expect(first.body.color.code).toBe('COL');
+    const second = await u.api.post('/products', { name: 'Suporte celular', ...base }).expect(201);
+    expect(second.body.sku).toBe('INF0002COL');
+
+    // Only the color changes: same number, new suffix.
+    const recolored = await u.api
+      .put(`/products/${first.body.id}`, { name: 'Suporte notebook', ...base, colorId: pre.id })
+      .expect(200);
+    expect(recolored.body.sku).toBe('INF0001PRE');
+    // Saving again without changes keeps the SKU.
+    const again = await u.api
+      .put(`/products/${first.body.id}`, { name: 'Suporte notebook 2', ...base, colorId: pre.id })
+      .expect(200);
+    expect(again.body.sku).toBe('INF0001PRE');
+    // Another category: next number there.
+    const moved = await u.api
+      .put(`/products/${second.body.id}`, {
+        name: 'Suporte celular',
+        categoryId: dec.body.id,
+        colorId: col.id,
+      })
+      .expect(200);
+    expect(moved.body.sku).toBe('DEC0001COL');
+    // Duplicates get a new number; a manual SKU that collides is skipped.
+    await u.api.post('/products', { name: 'Manual', sku: 'INF0003PRE' }).expect(201);
+    const copy = await u.api.post(`/products/${first.body.id}/duplicate`).expect(201);
+    expect(copy.body.sku).toBe('INF0004PRE');
+    const filtered = await u.api.get(`/products?colorId=${col.id}`).expect(200);
+    expect(filtered.body.meta.total).toBe(1);
+    // Without color the SKU is typed by hand.
+    const manual = await u.api
+      .post('/products', { name: 'Sem cor', categoryId: inf.body.id, sku: 'X-1' })
+      .expect(201);
+    expect(manual.body.sku).toBe('X-1');
+    // Subcategories have no code.
+    const sub = await u.api
+      .post('/product-categories', { name: 'Mouses', parentId: inf.body.id, code: 'MOU' })
+      .expect(201);
+    expect(sub.body.code).toBeNull();
+  });
+
   it('attaches print files by link', async () => {
     const u = await registerUser('Prod2');
     const p = await u.api.post('/products', { name: 'Vaso' }).expect(201);

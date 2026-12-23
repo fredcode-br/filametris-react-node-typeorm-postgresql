@@ -15,6 +15,7 @@ import { PackagingItem } from '../modules/packagings/packaging-item.entity.js';
 import { Packaging } from '../modules/packagings/packaging.entity.js';
 import { Printer } from '../modules/printers/printer.entity.js';
 import { ProductCategory } from '../modules/products/product-category.entity.js';
+import { ProductColor } from '../modules/products/product-color.entity.js';
 import { ProductComponent } from '../modules/products/product-component.entity.js';
 import { ProductFile } from '../modules/products/product-file.entity.js';
 import { ProductImage } from '../modules/products/product-image.entity.js';
@@ -59,6 +60,7 @@ export const entities = [
   Packaging,
   PackagingItem,
   ProductCategory,
+  ProductColor,
   Product,
   ProductImage,
   ProductComponent,

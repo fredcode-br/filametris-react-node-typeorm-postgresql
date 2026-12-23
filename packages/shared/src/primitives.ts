@@ -166,5 +166,19 @@ export const hexColor = () =>
       .nullable(),
   );
 
+/** 3-letter code used in SKUs (category, color). Lowercase and accents are normalized. */
+export const skuCode = () =>
+  z.preprocess(
+    (v) =>
+      typeof v === 'string'
+        ? v
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase()
+        : v,
+    z.string({ error: 'Informe o código.' }).regex(/^[A-Z]{3}$/, 'Use exatamente 3 letras (A–Z).'),
+  );
+
 export const booleanish = () =>
   z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean());
