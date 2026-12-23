@@ -27,6 +27,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - SKU automático de produtos no formato `INF0001COL` (código da categoria + número sequencial na categoria + código da cor). As categorias de produto têm código de 3 letras único, e há um cadastro de cores (16 cores iniciais). O produto passa a ter cor. Migração `ProductSku` cria as cores e os códigos das categorias que já existiam.
 - Arquivos organizados em pastas no computador: `<Empresa>/Produtos/<SKU - Nome>/` com o arquivo base na raiz e as subpastas `Imagens` e `Projetos`; comprovantes em `<Empresa>/Despesas/<AAAA-MM>/`; removidos em `Lixeira`. No Docker, a pasta é `FILES_DIR`. Arquivos de impressão ganham o tipo base ou projeto (migração `ProductFileKind`). A API organiza os arquivos antigos ao iniciar.
 - SKUs já digitados no formato `CCC0000CCC` são aproveitados (código da categoria, número e cor), sem mudar o SKU.
+- SKU obrigatório e sem repetição: categoria e cor são obrigatórias no produto e o SKU é sempre gerado. SKUs de produtos excluídos ou substituídos ficam reservados (`retired_skus`), e a unicidade inclui produtos arquivados (migração `ProductSkuUnique`). A lista de produtos avisa e filtra os que ainda estão sem SKU.
+- Configurações › Categorias e cores: seções e subcategorias podem ser recolhidas e expandidas (a escolha fica salva no navegador).
 - Scripts de backup para Windows (`scripts/backup.ps1`, `restore.ps1` e `install-backup-task.ps1`): backup diário do banco em uma pasta, mantendo os 30 mais novos.
 
 ### Corrigido

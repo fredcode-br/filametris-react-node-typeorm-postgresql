@@ -81,7 +81,7 @@ export default function SettingsPage() {
         <TabsContent value="materials">
           <MaterialsTab />
         </TabsContent>
-        <TabsContent value="categories" className="grid gap-8 lg:grid-cols-2">
+        <TabsContent value="categories" className="grid items-start gap-8 lg:grid-cols-2">
           <CategoriesManager resource="expense-categories" withSubcategories title="Despesas" />
           <CategoriesManager resource="product-categories" withSubcategories title="Produtos" />
           <CategoriesManager

@@ -26,6 +26,7 @@ import { ProductColor } from './product-color.entity.js';
 import { ProductComponent } from './product-component.entity.js';
 import { ProductFile } from './product-file.entity.js';
 import { ProductImage } from './product-image.entity.js';
+import { RetiredSku } from './retired-sku.entity.js';
 import { Product } from './product.entity.js';
 
 type Out<S extends z.ZodType> = z.output<S>;
@@ -168,48 +169,91 @@ async function nextSkuNumber(ctx: RequestContext, categoryId: string): Promise<n
   return Number(list[0]!.sku_sequence);
 }
 
+/** A SKU is free when no product (archived included) uses it and it was never retired. */
+async function isSkuTaken(ctx: RequestContext, sku: string, productId?: string) {
+  if (await ctx.repo(Product).exists({ sku, ...(productId ? { id: Not(productId) } : {}) }))
+    return true;
+  const retired = await ctx.repo(RetiredSku).findOne({ where: { sku } });
+  // A product may take back a SKU it used itself (e.g. color changed and then changed back).
+  return !!retired && (!productId || retired.productId !== productId);
+}
+
+/** Keeps a SKU that is no longer used so it is never handed out again. */
+async function retireSku(
+  ctx: RequestContext,
+  sku: string | null,
+  product: { id: string | null; name: string },
+  reason: 'deleted' | 'replaced',
+) {
+  if (!sku) return;
+  const repo = ctx.repo(RetiredSku);
+  const existing = await repo.findOne({ where: { sku } });
+  if (existing) {
+    existing.productId = product.id;
+    existing.productName = product.name.slice(0, 120);
+    existing.reason = reason;
+    await repo.save(existing);
+    return;
+  }
+  await repo.save(
+    repo.create({ sku, productId: product.id, productName: product.name.slice(0, 120), reason }),
+  );
+}
+
 /**
- * Automatic SKU (see formatSku): generated when the product has category and color.
- * The number is kept while the category stays the same, so changing only the color swaps
- * the suffix. Without category or color the typed SKU (optional) is kept.
+ * Automatic SKU (see formatSku). Every product has category and color, so every product has a
+ * SKU, and a SKU is never repeated: products (archived included) and retired SKUs are checked.
+ * - New product (or duplicate): next number of the category.
+ * - Existing SKU is kept while category and color stay the same, and also when category or color
+ *   is chosen for the first time (SKUs typed before automatic SKUs existed are preserved).
+ * - Only the color changes: same number, new suffix. The category changes: next number there.
+ *   The replaced SKU is retired.
  */
 async function applySku(
   ctx: RequestContext,
   product: Product,
   previous: { categoryId: string | null; colorId: string | null; sku: string | null } | null,
 ) {
-  if (!product.categoryId || !product.colorId) {
-    product.skuNumber = null;
-    return;
-  }
-  const unchanged =
-    previous &&
-    previous.categoryId === product.categoryId &&
-    previous.colorId === product.colorId &&
-    product.skuNumber !== null;
-  if (unchanged) {
-    product.sku = previous.sku;
-    return;
-  }
+  if (!product.categoryId || !product.colorId)
+    throw unprocessable('Selecione a categoria e a cor: elas formam o SKU.');
   const category = await ctx.repo(ProductCategory).getById(product.categoryId);
   const color = await ctx.repo(ProductColor).getById(product.colorId, {}, 'Cor não encontrada.');
   if (!category.code)
     throw unprocessable(`Defina o código de 3 letras da categoria "${category.name}".`);
-  const keepNumber = previous?.categoryId === product.categoryId && product.skuNumber !== null;
-  // A SKU typed earlier in the format with this category's code keeps its number (INF0007… → INF0007COL).
   const typed = (previous?.sku ?? '').match(SKU_PATTERN);
-  const adopt = !keepNumber && typed && typed[1] === category.code ? Number(typed[2]) : null;
-  if (adopt !== null) await bumpSkuSequence(ctx, category.id, adopt);
-  let number = keepNumber ? product.skuNumber! : (adopt ?? (await nextSkuNumber(ctx, category.id)));
-  // Skip numbers already taken (e.g. a SKU typed by hand before automatic SKUs existed).
+
+  if (previous?.sku) {
+    const categoryChanged = !!previous.categoryId && previous.categoryId !== product.categoryId;
+    const colorChanged = !!previous.colorId && previous.colorId !== product.colorId;
+    if (!categoryChanged && !colorChanged) {
+      product.sku = previous.sku;
+      if (product.skuNumber === null && typed?.[1] === category.code && typed[3] === color.code) {
+        product.skuNumber = Number(typed[2]);
+        await bumpSkuSequence(ctx, category.id, product.skuNumber);
+      }
+      return;
+    }
+  }
+
+  let number: number;
+  if (previous?.sku && previous.categoryId === product.categoryId) {
+    // Only the color changed: keep the number when we know it.
+    const known = product.skuNumber ?? (typed?.[1] === category.code ? Number(typed[2]) : null);
+    number = known ?? (await nextSkuNumber(ctx, category.id));
+    if (known !== null) await bumpSkuSequence(ctx, category.id, known);
+  } else {
+    number = await nextSkuNumber(ctx, category.id);
+  }
   for (let i = 0; i < 1000; i++) {
     const sku = formatSku(category.code, number, color.code);
-    const taken = await ctx.repo(Product).exists({
-      sku,
-      archivedAt: IsNull(),
-      ...(product.id ? { id: Not(product.id) } : {}),
-    });
-    if (!taken) {
+    if (!(await isSkuTaken(ctx, sku, product.id))) {
+      if (previous?.sku && previous.sku !== sku)
+        await retireSku(ctx, previous.sku, { id: product.id, name: product.name }, 'replaced');
+      // Taking back a SKU this product used before.
+      if (product.id)
+        await ctx.manager
+          .getRepository(RetiredSku)
+          .delete({ sku, productId: product.id, organizationId: ctx.organizationId });
       product.sku = sku;
       product.skuNumber = number;
       return;
@@ -242,6 +286,7 @@ export async function listProducts(ctx: RequestContext, q: ProductListQuery) {
   if (q.subcategoryId)
     qb.andWhere('p.subcategoryId = :subcategoryId', { subcategoryId: q.subcategoryId });
   if (q.colorId) qb.andWhere('p.colorId = :colorId', { colorId: q.colorId });
+  if (q.withoutSku) qb.andWhere('p.sku IS NULL');
   if (q.isKit !== undefined) qb.andWhere('p.isKit = :isKit', { isKit: q.isKit });
   if (q.status) qb.andWhere('p.status = :status', { status: q.status });
   if (q.search) {
@@ -472,6 +517,10 @@ export async function deleteProduct(ctx: RequestContext, id: string) {
     if (await tx.repo(Project).exists({ productId: id })) {
       throw conflict('Produto vinculado a projetos. Arquive-o para manter o histórico.');
     }
+    await retireSku(tx, p.sku, { id: null, name: p.name }, 'deleted');
+    await tx.manager
+      .getRepository(RetiredSku)
+      .update({ productId: id, organizationId: tx.organizationId }, { productId: null });
     await repo.remove(p);
   });
   await moveUnusedToTrash(ctx, fileIds);

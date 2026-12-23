@@ -43,6 +43,9 @@ export const productColorSchema = z.object({
 });
 export type ProductColorInput = z.input<typeof productColorSchema>;
 
+const requiredUuid = (message: string) =>
+  z.preprocess((v) => (v === '' || v === null ? undefined : v), z.uuid({ error: message }));
+
 export const productComponentSchema = z.object({
   name: requiredText(120, 'Nome do componente'),
   quantity: quantity({ greaterThan: '0' }),
@@ -53,20 +56,11 @@ export const productComponentSchema = z.object({
 export const productSchema = z
   .object({
     name: requiredText(120, 'Nome'),
-    sku: z.preprocess(
-      (v) => (typeof v === 'string' && v.trim() === '' ? null : v === undefined ? null : v),
-      z
-        .string()
-        .trim()
-        .max(60)
-        .regex(/^[A-Za-z0-9._\-/]+$/, 'Use letras, números, ponto, hífen ou barra, sem espaços.')
-        .nullable(),
-    ),
     description: optionalText(4000),
-    categoryId: optionalUuid(),
+    /** Category and color are required: the SKU is always generated from them (see formatSku). */
+    categoryId: requiredUuid('Selecione a categoria.'),
     subcategoryId: optionalUuid(),
-    /** With category and color set, the SKU is generated automatically and `sku` is ignored. */
-    colorId: optionalUuid(),
+    colorId: requiredUuid('Selecione a cor.'),
     isKit: z.boolean().default(false),
     piecesPerUnit: z.coerce
       .number()
@@ -118,6 +112,8 @@ export const productListQuerySchema = listQuerySchema.extend({
   categoryId: z.uuid().optional(),
   subcategoryId: z.uuid().optional(),
   colorId: z.uuid().optional(),
+  /** Products created before SKUs were mandatory and still without one. */
+  withoutSku: booleanish().optional(),
   isKit: booleanish().optional(),
   status: z.enum(PRODUCT_STATUSES).optional(),
 });

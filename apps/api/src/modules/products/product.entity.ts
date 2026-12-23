@@ -18,9 +18,10 @@ import { ProductImage } from './product-image.entity.js';
 
 @Entity('products')
 @Index(['organizationId', 'name'])
-@Index('uq_products_sku', ['organizationId', 'sku'], {
+// Unique among all products, archived included (retired SKUs are kept in retired_skus).
+@Index('uq_products_sku_all', ['organizationId', 'sku'], {
   unique: true,
-  where: '"sku" IS NOT NULL AND "archived_at" IS NULL',
+  where: '"sku" IS NOT NULL',
 })
 @Check('chk_product_pieces', `"pieces_per_unit" >= 1`)
 @Check('chk_product_status', `"status" IN ('active','inactive')`)

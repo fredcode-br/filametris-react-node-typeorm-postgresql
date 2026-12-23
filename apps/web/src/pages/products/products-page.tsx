@@ -26,6 +26,7 @@ export default function ProductsPage() {
   const [kind, setKind] = useState('');
   const [archived, setArchived] = useState(false);
   const [page, setPage] = useState(1);
+  const [withoutSku, setWithoutSku] = useState(false);
   const categories = useProductCategories();
   const debounced = useDebounced(search);
   const { data, isLoading, error, refetch } = useList<Product>('products', {
@@ -33,8 +34,12 @@ export default function ProductsPage() {
     categoryId: categoryId || undefined,
     isKit: kind === '' ? undefined : kind === 'kit',
     archived,
+    withoutSku: withoutSku || undefined,
     page,
   });
+  // Products saved before category and color were required (they still have no SKU).
+  const missing = useList<Product>('products', { withoutSku: true, archived: false, pageSize: 1 });
+  const missingCount = missing.data?.meta.total ?? 0;
   const invalidate = ['products', 'dashboard'];
   const duplicate = useAction((id: string) => http.post<Product>(`/products/${id}/duplicate`), {
     invalidate,
@@ -64,6 +69,27 @@ export default function ProductsPage() {
           </Button>
         }
       />
+      {(missingCount > 0 || withoutSku) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          <span>
+            {missingCount === 1
+              ? '1 produto ainda está sem SKU.'
+              : `${missingCount} produtos ainda estão sem SKU.`}{' '}
+            Edite cada um e escolha a categoria e a cor: o SKU é gerado ao salvar.
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="sm:ml-auto"
+            onClick={() => {
+              setWithoutSku(!withoutSku);
+              setPage(1);
+            }}
+          >
+            {withoutSku ? 'Mostrar todos' : 'Ver produtos sem SKU'}
+          </Button>
+        </div>
+      )}
       <Card>
         <CardContent className="grid gap-3 pt-5">
           <div className="flex flex-wrap items-center gap-2">

@@ -21,7 +21,9 @@ import { Input } from '@/components/ui/input';
 import { http } from '@/lib/api';
 import { useAction } from '@/lib/queries';
 import type { ProductColor } from '@/lib/types';
+import { CollapseToggle } from './collapse-toggle';
 import { ArchivedToggle } from './list-controls';
+import { usePersistentState } from '@/lib/hooks';
 
 type FormIn = z.input<typeof productColorSchema>;
 type FormOut = z.output<typeof productColorSchema>;
@@ -44,6 +46,7 @@ export function ColorsManager() {
   const qc = useQueryClient();
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<ProductColor | 'new' | null>(null);
+  const [open, setOpen] = usePersistentState('settings.product-colors.open', true);
   const { data, isLoading } = useQuery({
     queryKey: [RESOURCE, 'all', { archived: showArchived }],
     queryFn: async () =>
@@ -57,13 +60,18 @@ export function ColorsManager() {
   const rows = data ?? [];
 
   return (
-    <div className="grid gap-3">
+    <div className="grid content-start gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-semibold">Cores de produtos</h3>
-          <p className="text-sm text-muted-foreground">O código vai no fim do SKU.</p>
+          <CollapseToggle open={open} onToggle={() => setOpen(!open)} label="cores de produtos">
+            <h3 className="font-semibold">Cores de produtos</h3>
+            {!open && data && (
+              <span className="text-sm text-muted-foreground">({rows.length})</span>
+            )}
+          </CollapseToggle>
+          <p className="pl-5.5 text-sm text-muted-foreground">O código vai no fim do SKU.</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className={open ? 'flex items-center gap-3' : 'hidden'}>
           <ArchivedToggle
             checked={showArchived}
             onChange={setShowArchived}
@@ -74,7 +82,7 @@ export function ColorsManager() {
           </Button>
         </div>
       </div>
-      {isLoading ? (
+      {!open ? null : isLoading ? (
         <LoadingRows rows={4} />
       ) : rows.length === 0 ? (
         <EmptyState title="Nenhuma cor" />

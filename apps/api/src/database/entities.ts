@@ -20,6 +20,7 @@ import { ProductComponent } from '../modules/products/product-component.entity.j
 import { ProductFile } from '../modules/products/product-file.entity.js';
 import { ProductImage } from '../modules/products/product-image.entity.js';
 import { Product } from '../modules/products/product.entity.js';
+import { RetiredSku } from '../modules/products/retired-sku.entity.js';
 import { ProjectCalculation, ProjectVersion } from '../modules/projects/project-history.entity.js';
 import {
   ProjectAdditionalCost,
@@ -62,6 +63,7 @@ export const entities = [
   ProductCategory,
   ProductColor,
   Product,
+  RetiredSku,
   ProductImage,
   ProductComponent,
   ProductFile,

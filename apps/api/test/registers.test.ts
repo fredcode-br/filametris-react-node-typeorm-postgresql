@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFilament, createPrinter, registerUser, unitId } from './helpers.js';
+import { createFilament, createPrinter, productRefs, registerUser, unitId } from './helpers.js';
 
 describe('filaments', () => {
   it('derives price per kg/g and spool length, and uses the weighted average of purchases', async () => {
@@ -184,25 +184,29 @@ describe('supplies and packagings', () => {
 });
 
 describe('products', () => {
-  it('creates kits with components, enforces unique SKU and duplicates', async () => {
+  it('creates kits with components, requires category and color, and duplicates', async () => {
     const u = await registerUser('Prod');
-    const piece = await u.api.post('/products', { name: 'Peça', sku: 'PC-01' }).expect(201);
+    const refs = await productRefs(u, 'PEC');
+    const piece = await u.api.post('/products', { name: 'Peça', ...refs }).expect(201);
+    expect(piece.body.sku).toBe('PEC0001COL');
     const kit = await u.api
       .post('/products', {
         name: 'Kit 4 peças',
-        sku: 'KIT-01',
+        ...refs,
         isKit: true,
         piecesPerUnit: 4,
         components: [{ name: 'Peça', quantity: '4', componentProductId: piece.body.id }],
       })
       .expect(201);
     expect(kit.body.components).toHaveLength(1);
-    await u.api.post('/products', { name: 'Outro', sku: 'KIT-01' }).expect(409);
+    // No product without SKU: category and color are required.
+    await u.api.post('/products', { name: 'Sem categoria', colorId: refs.colorId }).expect(422);
+    await u.api.post('/products', { name: 'Sem cor', categoryId: refs.categoryId }).expect(422);
     await u.api
-      .post('/products', { name: 'Não kit', components: [{ name: 'x', quantity: '1' }] })
+      .post('/products', { name: 'Não kit', ...refs, components: [{ name: 'x', quantity: '1' }] })
       .expect(422);
     const dup = await u.api.post(`/products/${kit.body.id}/duplicate`).expect(201);
-    expect(dup.body.sku).toBeNull();
+    expect(dup.body.sku).toBe('PEC0003COL');
     expect(dup.body.components).toHaveLength(1);
     const list = await u.api.get('/products?isKit=true').expect(200);
     expect(list.body.meta.total).toBe(2);
@@ -240,7 +244,7 @@ describe('products', () => {
     const second = await u.api.post('/products', { name: 'Suporte celular', ...base }).expect(201);
     expect(second.body.sku).toBe('INF0002COL');
 
-    // Only the color changes: same number, new suffix.
+    // Only the color changes: same number, new suffix; the old SKU is retired.
     const recolored = await u.api
       .put(`/products/${first.body.id}`, { name: 'Suporte notebook', ...base, colorId: pre.id })
       .expect(200);
@@ -250,6 +254,11 @@ describe('products', () => {
       .put(`/products/${first.body.id}`, { name: 'Suporte notebook 2', ...base, colorId: pre.id })
       .expect(200);
     expect(again.body.sku).toBe('INF0001PRE');
+    // The same product may take back its own retired SKU.
+    const back = await u.api
+      .put(`/products/${first.body.id}`, { name: 'Suporte notebook 2', ...base })
+      .expect(200);
+    expect(back.body.sku).toBe('INF0001COL');
     // Another category: next number there.
     const moved = await u.api
       .put(`/products/${second.body.id}`, {
@@ -259,17 +268,34 @@ describe('products', () => {
       })
       .expect(200);
     expect(moved.body.sku).toBe('DEC0001COL');
-    // Duplicates get a new number; a manual SKU that collides is skipped.
-    await u.api.post('/products', { name: 'Manual', sku: 'INF0003PRE' }).expect(201);
-    const copy = await u.api.post(`/products/${first.body.id}/duplicate`).expect(201);
-    expect(copy.body.sku).toBe('INF0004PRE');
+    // INF0002COL was retired by the move: never handed out again.
+    const third = await u.api.post('/products', { name: 'Terceiro', ...base }).expect(201);
+    expect(third.body.sku).toBe('INF0003COL');
+
+    // Deleting a product keeps its SKU reserved, and archived products keep theirs too.
+    await u.api.delete(`/products/${third.body.id}`).expect(204);
+    await u.api.post(`/products/${first.body.id}/archive`).expect(200);
+    const fourth = await u.api.post('/products', { name: 'Quarto', ...base }).expect(201);
+    expect(fourth.body.sku).toBe('INF0004COL');
+    const { dataSource } = await import('../src/database/data-source.js');
+    const retired = await dataSource.query(
+      `SELECT sku, reason FROM retired_skus WHERE organization_id = $1 ORDER BY sku`,
+      [u.organizationId],
+    );
+    expect(retired).toEqual([
+      { sku: 'INF0001PRE', reason: 'replaced' },
+      { sku: 'INF0002COL', reason: 'replaced' },
+      { sku: 'INF0003COL', reason: 'deleted' },
+    ]);
+    // Even if the sequence were behind, taken numbers are skipped.
+    await dataSource.query(`UPDATE product_categories SET sku_sequence = 0 WHERE id = $1`, [
+      inf.body.id,
+    ]);
+    const fifth = await u.api.post('/products', { name: 'Quinto', ...base }).expect(201);
+    expect(fifth.body.sku).toBe('INF0005COL');
+
     const filtered = await u.api.get(`/products?colorId=${col.id}`).expect(200);
-    expect(filtered.body.meta.total).toBe(1);
-    // Without color the SKU is typed by hand.
-    const manual = await u.api
-      .post('/products', { name: 'Sem cor', categoryId: inf.body.id, sku: 'X-1' })
-      .expect(201);
-    expect(manual.body.sku).toBe('X-1');
+    expect(filtered.body.meta.total).toBe(3); // archived product not listed
     // Subcategories have no code.
     const sub = await u.api
       .post('/product-categories', { name: 'Mouses', parentId: inf.body.id, code: 'MOU' })
@@ -277,23 +303,27 @@ describe('products', () => {
     expect(sub.body.code).toBeNull();
   });
 
-  it('adopts SKUs already typed in the automatic format', async () => {
+  it('keeps SKUs typed before automatic SKUs existed', async () => {
     const { dataSource } = await import('../src/database/data-source.js');
     const { AdoptExistingSkus1798000000000 } =
       await import('../src/database/migrations/1798000000000-AdoptExistingSkus.js');
     const u = await registerUser('Adota');
     const colors = (await u.api.get('/product-colors')).body.data as { id: string; code: string }[];
     const col = colors.find((c) => c.code === 'COL')!;
+    const pre = colors.find((c) => c.code === 'PRE')!;
     // Category got TEC from its name, but the products were typed as INF….
     const cat = await u.api
       .post('/product-categories', { name: 'Tecnologia', code: 'TEC' })
       .expect(201);
-    const a = await u.api
-      .post('/products', { name: 'A', sku: 'INF0001COL', categoryId: cat.body.id })
-      .expect(201);
-    await u.api
-      .post('/products', { name: 'B', sku: 'INF0007PRE', categoryId: cat.body.id })
-      .expect(201);
+    const legacy = async (name: string, sku: string, categoryId: string | null) => {
+      const [row] = await dataSource.query(
+        `INSERT INTO products (organization_id, name, sku, category_id) VALUES ($1, $2, $3, $4) RETURNING id`,
+        [u.organizationId, name, sku, categoryId],
+      );
+      return row.id as string;
+    };
+    const a = await legacy('A', 'INF0001COL', cat.body.id);
+    await legacy('B', 'INF0007PRE', cat.body.id);
     const qr = dataSource.createQueryRunner();
     try {
       await new AdoptExistingSkus1798000000000().up(qr);
@@ -308,38 +338,45 @@ describe('products', () => {
     const updated = cats.find((c) => c.id === cat.body.id)!;
     expect(updated.code).toBe('INF');
     expect(updated.skuSequence).toBe(7);
-    const got = await u.api.get(`/products/${a.body.id}`).expect(200);
+    const got = await u.api.get(`/products/${a}`).expect(200);
     expect(got.body.sku).toBe('INF0001COL');
     expect(got.body.color.code).toBe('COL');
     expect(got.body.skuNumber).toBe(1);
-    // Saving keeps it; a new product continues the sequence.
     const saved = await u.api
-      .put(`/products/${a.body.id}`, { name: 'A2', categoryId: cat.body.id, colorId: col.id })
+      .put(`/products/${a}`, { name: 'A2', categoryId: cat.body.id, colorId: col.id })
       .expect(200);
     expect(saved.body.sku).toBe('INF0001COL');
     const next = await u.api
       .post('/products', { name: 'C', categoryId: cat.body.id, colorId: col.id })
       .expect(201);
     expect(next.body.sku).toBe('INF0008COL');
-    // A typed SKU without a known color is adopted when the color is chosen.
-    const typed = await u.api
-      .post('/products', { name: 'D', sku: 'INF0020XYZ', categoryId: cat.body.id })
-      .expect(201);
+    // A typed SKU is kept when category and color are chosen for the first time…
+    const typed = await legacy('D', 'VASO-GEO-P', null);
     const chosen = await u.api
-      .put(`/products/${typed.body.id}`, { name: 'D', categoryId: cat.body.id, colorId: col.id })
+      .put(`/products/${typed}`, { name: 'D', categoryId: cat.body.id, colorId: col.id })
       .expect(200);
-    expect(chosen.body.sku).toBe('INF0020COL');
-    // Also when the category is chosen later.
-    const loose = await u.api.post('/products', { name: 'E', sku: 'INF0030COL' }).expect(201);
-    const placed = await u.api
-      .put(`/products/${loose.body.id}`, { name: 'E', categoryId: cat.body.id, colorId: col.id })
+    expect(chosen.body.sku).toBe('VASO-GEO-P');
+    // …and replaced (and retired) when the color changes later.
+    const recolored = await u.api
+      .put(`/products/${typed}`, { name: 'D', categoryId: cat.body.id, colorId: pre.id })
       .expect(200);
-    expect(placed.body.sku).toBe('INF0030COL');
+    expect(recolored.body.sku).toBe('INF0009PRE');
+    // A typed SKU in the format keeps its number when only the color changes.
+    const e = await legacy('E', 'INF0030XYZ', cat.body.id);
+    await u.api
+      .put(`/products/${e}`, { name: 'E', categoryId: cat.body.id, colorId: col.id })
+      .expect(200);
+    const e2 = await u.api
+      .put(`/products/${e}`, { name: 'E', categoryId: cat.body.id, colorId: pre.id })
+      .expect(200);
+    expect(e2.body.sku).toBe('INF0030PRE');
   });
 
   it('attaches print files by link', async () => {
     const u = await registerUser('Prod2');
-    const p = await u.api.post('/products', { name: 'Vaso' }).expect(201);
+    const p = await u.api
+      .post('/products', { name: 'Vaso', ...(await productRefs(u)) })
+      .expect(201);
     await u.api.post(`/products/${p.body.id}/files`, { name: 'Vaso', format: 'stl' }).expect(422);
     const res = await u.api
       .post(`/products/${p.body.id}/files`, {

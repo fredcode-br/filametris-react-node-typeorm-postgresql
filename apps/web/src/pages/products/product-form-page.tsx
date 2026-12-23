@@ -45,7 +45,6 @@ function ProductForm({ product }: { product: Product | null }) {
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: product?.name ?? '',
-      sku: product?.sku ?? '',
       description: product?.description ?? '',
       categoryId: product?.categoryId ?? '',
       subcategoryId: product?.subcategoryId ?? '',
@@ -122,28 +121,18 @@ function ProductForm({ product }: { product: Product | null }) {
                 <Field label="Nome" error={e.name?.message} required className="sm:col-span-2">
                   {(p) => <Input {...p} {...form.register('name')} />}
                 </Field>
-                {sku ? (
-                  <Field key="sku-auto" label="SKU" hint={sku.hint}>
-                    {(p) => (
-                      <Input
-                        {...p}
-                        className="font-mono"
-                        value={sku.value}
-                        readOnly
-                        tabIndex={-1}
-                      />
-                    )}
-                  </Field>
-                ) : (
-                  <Field
-                    key="sku-manual"
-                    label="SKU / código"
-                    error={e.sku?.message}
-                    hint="Escolha categoria e cor para gerar automaticamente."
-                  >
-                    {(p) => <Input {...p} className="font-mono" {...form.register('sku')} />}
-                  </Field>
-                )}
+                <Field label="SKU" hint={sku.hint}>
+                  {(p) => (
+                    <Input
+                      {...p}
+                      className="font-mono"
+                      value={sku.value}
+                      placeholder="Escolha categoria e cor"
+                      readOnly
+                      tabIndex={-1}
+                    />
+                  )}
+                </Field>
                 <Field label="Status" error={e.status?.message}>
                   {(p) => (
                     <NativeSelect {...p} {...form.register('status')}>
@@ -155,8 +144,8 @@ function ProductForm({ product }: { product: Product | null }) {
                     </NativeSelect>
                   )}
                 </Field>
-                <CategoryFields form={form} categories={categories.data ?? []} />
-                <Field label="Cor" error={e.colorId?.message}>
+                <CategoryFields form={form} categories={categories.data ?? []} requiredCategory />
+                <Field label="Cor" error={e.colorId?.message} required>
                   {(p) => (
                     <div className="flex items-center gap-2">
                       <span
@@ -171,7 +160,7 @@ function ProductForm({ product }: { product: Product | null }) {
                         }}
                       />
                       <NativeSelect {...p} {...form.register('colorId')}>
-                        <option value="">— Sem cor —</option>
+                        <option value="">Selecione…</option>
                         {colorOptions.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name} ({c.code})
@@ -356,21 +345,32 @@ function ProductForm({ product }: { product: Product | null }) {
   );
 }
 
-/** What the API will set as SKU (see formatSku); null when the SKU is typed by hand. */
+const SKU_PATTERN = /^([A-Z]{3})(\d{4,})([A-Z]{3})$/;
+
+/** What the API will set as SKU (mirrors applySku in the API). Every product gets one. */
 function skuPreview(
   product: Product | null,
   category: Category | undefined,
   color: ProductColor | undefined,
-): { value: string; hint: string } | null {
-  if (!category || !color) return null;
-  if (product?.sku && product.skuNumber !== null) {
-    if (product.categoryId === category.id && product.colorId === color.id)
-      return { value: product.sku, hint: 'Gerado automaticamente.' };
-    if (product.categoryId === category.id)
-      return {
-        value: formatSku(product.sku.slice(0, 3), product.skuNumber, color.code),
-        hint: 'Mesmo número, nova cor.',
-      };
+): { value: string; hint: string } {
+  const keep = product?.sku
+    ? { value: product.sku, hint: 'O SKU de um produto nunca é reutilizado.' }
+    : null;
+  if (!category || !color)
+    return keep ?? { value: '', hint: 'Categoria e cor formam o SKU, gerado ao salvar.' };
+  if (product?.sku) {
+    const categoryChanged = !!product.categoryId && product.categoryId !== category.id;
+    const colorChanged = !!product.colorId && product.colorId !== color.id;
+    if (!categoryChanged && !colorChanged) return keep!;
+    if (!categoryChanged && category.code) {
+      const typed = product.sku.match(SKU_PATTERN);
+      const n = product.skuNumber ?? (typed?.[1] === category.code ? Number(typed[2]) : null);
+      if (n !== null)
+        return {
+          value: formatSku(category.code, n, color.code),
+          hint: `Mesmo número, nova cor. ${product.sku} fica reservado.`,
+        };
+    }
   }
   if (!category.code)
     return {
@@ -379,6 +379,8 @@ function skuPreview(
     };
   return {
     value: formatSku(category.code, (category.skuSequence ?? 0) + 1, color.code),
-    hint: 'Gerado ao salvar; o número pode mudar se outro produto for salvo antes.',
+    hint: product?.sku
+      ? `Novo número na categoria; ${product.sku} fica reservado.`
+      : 'Gerado ao salvar; o número pode mudar se outro produto for salvo antes.',
   };
 }

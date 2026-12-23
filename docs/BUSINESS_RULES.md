@@ -35,7 +35,7 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 ## Cadastros
 
 - Exclusão física só quando o registro não tem uso (compras, embalagens, projetos); caso contrário a API responde 409 e sugere arquivar.
-- Duplicar cria uma cópia com "(cópia)" no nome; a cópia recebe um SKU automático novo, ou fica sem SKU quando não tem categoria e cor (SKU é único por empresa).
+- Duplicar cria uma cópia com "(cópia)" no nome; a cópia recebe um SKU automático novo (SKU é único por empresa).
 - Filamento: diâmetro e peso maiores que zero; temperatura mínima ≤ máxima. Compras canceladas saem da média.
 - Impressora: informe consumo em kWh/h **ou** potência em W; status ativa, em manutenção, inativa ou arquivada. A tarifa de energia vem das configurações.
 - Insumo: a compra precisa usar unidade compatível com a do insumo. A unidade do insumo só muda para outra incompatível se ele ainda não tiver uso.
@@ -48,10 +48,11 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 - Formato: código da categoria (3 letras) + número com 4 dígitos + código da cor (3 letras), sem separadores. Ex.: categoria Informática (INF), primeiro produto, cor Colorido (COL) → **INF0001COL**. O formato fica em `packages/shared/src/sku.ts` (`formatSku`).
 - Toda categoria principal de produto tem um código de 3 letras (A–Z), único na empresa, arquivadas incluídas. Subcategorias não têm código. As categorias que já existiam receberam um código derivado do nome na migração `ProductSku`.
 - Cores de produto são um cadastro próprio (nome, código de 3 letras único e cor de exibição opcional). Toda empresa começa com 16 cores (Branco BRA, Preto PRE, Colorido COL…).
-- O SKU é gerado ao salvar quando o produto tem categoria **e** cor; o que for digitado no campo SKU é ignorado. A numeração é sequencial por categoria e nunca reaproveita números.
+- Todo produto tem SKU: categoria e cor são obrigatórias e o SKU é sempre gerado pelo sistema ao salvar (não há campo para digitar). A numeração é sequencial por categoria.
+- Um SKU nunca se repete: a verificação inclui produtos arquivados e os SKUs reservados (tabela `retired_skus`). Ao excluir um produto, o SKU dele fica reservado para sempre. Quando o SKU de um produto muda (troca de cor ou de categoria), o anterior também fica reservado; só o próprio produto pode voltar a usá-lo (por exemplo, ao voltar para a cor original).
 - Trocar só a cor mantém o número e troca o sufixo (INF0001COL → INF0001PRE). Trocar a categoria pega o próximo número da nova categoria. Salvar sem mudar categoria e cor mantém o SKU.
 - Mudar o código de uma categoria ou cor não altera SKUs já gerados.
-- Sem categoria ou cor, o SKU continua opcional e digitado à mão.
+- Produtos cadastrados antes dessa regra e ainda sem SKU aparecem num aviso na lista de produtos; ao editar e escolher categoria e cor, o SKU é gerado. SKUs digitados antes (em qualquer formato) são mantidos ao escolher categoria e cor pela primeira vez.
 - Se o SKU calculado já existir (por exemplo, digitado à mão antes), o próximo número livre é usado.
 - SKUs digitados antes no mesmo formato são aproveitados: a migração `AdoptExistingSkus` dá à categoria o prefixo usado nos seus produtos (se estiver livre), guarda o número e escolhe a cor pelo sufixo; a sequência continua depois do maior número. Ao escolher a cor de um produto com SKU digitado nesse formato e com o código da categoria, o número é mantido.
 

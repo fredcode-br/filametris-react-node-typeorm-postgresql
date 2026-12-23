@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { app, registerUser, type TestUser } from './helpers.js';
+import { app, productRefs, registerUser, type TestUser } from './helpers.js';
 
 const root = () => process.env.STORAGE_LOCAL_DIR!;
 // 1×1 transparent PNG
@@ -119,7 +119,9 @@ describe('file folders', () => {
     const { RequestContext } = await import('../src/lib/context.js');
     const { organizeAllFiles } = await import('../src/modules/files/file-folders.js');
     const u = await registerUser('Antigo');
-    const p = await u.api.post('/products', { name: 'Vaso', sku: 'VASO-01' }).expect(201);
+    const p = await u.api
+      .post('/products', { name: 'Vaso', ...(await productRefs(u, 'VAS')) })
+      .expect(201);
     // A file stored before folders existed: <orgId>/product_file/<uuid>.stl
     const key = `${u.organizationId}/product_file/0b9f1c56-4f5e-4c1a-9a4e-0d9a3f6b2c11.stl`;
     await mkdir(path.dirname(path.join(root(), key)), { recursive: true });
@@ -146,7 +148,7 @@ describe('file folders', () => {
       );
     await organizeAllFiles(ctx);
     await organizeAllFiles(ctx);
-    expect(exists('Antigo 3D', 'Produtos', 'VASO-01 - Vaso', 'vaso.stl')).toBe(true);
+    expect(exists('Antigo 3D', 'Produtos', 'VAS0001COL - Vaso', 'vaso.stl')).toBe(true);
     expect(exists(u.organizationId)).toBe(false);
   });
 

@@ -85,3 +85,22 @@ export async function createPrinter(user: TestUser, overrides: object = {}) {
     .expect(201);
   return res.body;
 }
+
+/** Category (with a fresh 3-letter code) and color for creating products. */
+export async function productRefs(user: TestUser, code?: string, colorCode = 'COL') {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const c =
+    code ??
+    Array.from({ length: 3 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+  const cat = await user.api
+    .post('/product-categories', { name: `Categoria ${c}`, code: c })
+    .expect(201);
+  const colors = (await user.api.get('/product-colors')).body.data as {
+    id: string;
+    code: string;
+  }[];
+  return {
+    categoryId: cat.body.id as string,
+    colorId: colors.find((x) => x.code === colorCode)!.id,
+  };
+}

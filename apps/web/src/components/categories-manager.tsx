@@ -21,7 +21,9 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { http } from '@/lib/api';
 import { useAction } from '@/lib/queries';
 import type { Category } from '@/lib/types';
+import { CollapseToggle } from './collapse-toggle';
 import { ArchivedToggle } from './list-controls';
+import { usePersistentState } from '@/lib/hooks';
 import { useQuery } from '@tanstack/react-query';
 
 const schema = z.object({
@@ -45,6 +47,9 @@ export function CategoriesManager({
   const qc = useQueryClient();
   const [showArchived, setShowArchived] = useState(false);
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
+  const [sectionOpen, setSectionOpen] = usePersistentState(`settings.${resource}.open`, true);
+  // Parents whose subcategories are shown (collapsed by default).
+  const [expanded, setExpanded] = usePersistentState<string[]>(`settings.${resource}.expanded`, []);
   const { data, isLoading } = useQuery({
     queryKey: [resource, 'all', { archived: showArchived }],
     queryFn: async () =>
@@ -57,16 +62,41 @@ export function CategoriesManager({
   );
 
   const roots = data ?? [];
+  const withSubs = roots.filter((c) => (c.subcategories ?? []).length > 0);
+  const allExpanded = withSubs.length > 0 && withSubs.every((c) => expanded.includes(c.id));
+  const toggle = (id: string) =>
+    setExpanded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const rows = roots.flatMap((c) => [
     { cat: c, depth: 0 },
-    ...(c.subcategories ?? []).map((s) => ({ cat: s, depth: 1 })),
+    ...(expanded.includes(c.id) ? (c.subcategories ?? []) : []).map((s) => ({
+      cat: s,
+      depth: 1,
+    })),
   ]);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid content-start gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
-        <div className="flex items-center gap-3">
+        <CollapseToggle
+          open={sectionOpen}
+          onToggle={() => setSectionOpen(!sectionOpen)}
+          label={`categorias de ${title}`}
+        >
+          <h3 className="font-semibold">{title}</h3>
+          {!sectionOpen && data && (
+            <span className="text-sm text-muted-foreground">({roots.length})</span>
+          )}
+        </CollapseToggle>
+        <div className={sectionOpen ? 'flex flex-wrap items-center gap-3' : 'hidden'}>
+          {withSubs.length > 0 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setExpanded(allExpanded ? [] : withSubs.map((c) => c.id))}
+            >
+              {allExpanded ? 'Recolher todas' : 'Expandir todas'}
+            </Button>
+          )}
           <ArchivedToggle
             checked={showArchived}
             onChange={setShowArchived}
@@ -77,7 +107,7 @@ export function CategoriesManager({
           </Button>
         </div>
       </div>
-      {isLoading ? (
+      {!sectionOpen ? null : isLoading ? (
         <LoadingRows rows={4} />
       ) : rows.length === 0 ? (
         <EmptyState title="Nenhuma categoria" />
@@ -85,10 +115,23 @@ export function CategoriesManager({
         <ul className="divide-y rounded-lg border">
           {rows.map(({ cat, depth }) => (
             <li key={cat.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-              <span className={depth ? 'pl-5 text-muted-foreground' : 'font-medium'}>
-                {depth ? '↳ ' : ''}
-                {cat.name}
-              </span>
+              {depth === 0 && (cat.subcategories ?? []).length > 0 ? (
+                <CollapseToggle
+                  open={expanded.includes(cat.id)}
+                  onToggle={() => toggle(cat.id)}
+                  label={`subcategorias de ${cat.name}`}
+                  className="font-medium"
+                >
+                  {cat.name}
+                  <span className="text-xs font-normal text-muted-foreground">
+                    ({cat.subcategories!.length})
+                  </span>
+                </CollapseToggle>
+              ) : (
+                <span className={depth ? 'pl-11 text-muted-foreground' : 'pl-5.5 font-medium'}>
+                  {cat.name}
+                </span>
+              )}
               {cat.code && (
                 <Badge variant="outline" className="font-mono">
                   {cat.code}

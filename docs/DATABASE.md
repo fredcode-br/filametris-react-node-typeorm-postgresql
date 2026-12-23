@@ -21,7 +21,7 @@ pnpm --filter @filametris/api db:generate NomeDaMudanca   # gera SQL a partir da
 pnpm db:seed                       # dados demonstrativos (fictícios)
 ```
 
-## Entidades (36)
+## Entidades (37)
 
 ### Identidade, acesso e auditoria
 
@@ -76,6 +76,7 @@ pnpm db:seed                       # dados demonstrativos (fictícios)
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `product_categories` | name, parent_id, code, sku_sequence, archived_at                                                                                                                                                                                      | Categoria e subcategoria; `code` (3 letras, único na empresa) só nas principais; `sku_sequence` é o último número de SKU usado |
 | `product_colors`     | name, code, hex_color, archived_at                                                                                                                                                                                                    | Cores de produto; `code` (3 letras, único na empresa) é o fim do SKU                                                           |
+| `retired_skus`       | sku, product_id (sem FK), product_name, reason (deleted, replaced)                                                                                                                                                                    | SKUs que não podem mais ser usados: de produtos excluídos ou substituídos. Único por empresa                                   |
 | `products`           | name, sku, sku_number, description, category_id, subcategory_id, color_id, main_image_file_id, is_kit, pieces_per_unit, model_url, model_author, license_type, commercial_use, license_notes, listing_url, notes, status, archived_at | SKU único por organização                                                                                                      |
 | `product_images`     | product_id, file_id, position                                                                                                                                                                                                         | Imagens adicionais                                                                                                             |
 | `product_components` | product_id, name, quantity, component_product_id, notes, position                                                                                                                                                                     | Composição de kits                                                                                                             |
