@@ -31,6 +31,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Configurações › Categorias e cores: seções e subcategorias podem ser recolhidas e expandidas (a escolha fica salva no navegador).
 - Arquivos de impressão nos projetos (STL, 3MF, OBJ, G-code, STEP, por envio de vários de uma vez ou por link), guardados na pasta `Projetos` do produto (migração `ProjectFiles`).
 - Imagens de produto mais rápidas: miniaturas WebP geradas pela API, links que o navegador mantém em cache durante o dia e uma única requisição para as imagens de uma lista.
+- Atalho na área de trabalho do Windows (`scripts/criar-atalho.ps1` e `scripts/iniciar.ps1`): inicia o Docker e o Filametris e abre o navegador.
 - Scripts de backup para Windows (`scripts/backup.ps1`, `restore.ps1` e `install-backup-task.ps1`): backup diário do banco em uma pasta, mantendo os 30 mais novos.
 
 ### Corrigido
