@@ -102,7 +102,7 @@ export default function ProductsPage() {
               placeholder="Buscar nome, SKU ou descrição"
             />
             <NativeSelect
-              className="w-full sm:w-44"
+              className="w-full sm:w-auto sm:max-w-60"
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
@@ -118,7 +118,7 @@ export default function ProductsPage() {
               ))}
             </NativeSelect>
             <NativeSelect
-              className="w-full sm:w-36"
+              className="w-full sm:w-auto sm:max-w-60"
               value={kind}
               onChange={(e) => {
                 setKind(e.target.value);

@@ -75,7 +75,7 @@ export default function ProjectsPage() {
               placeholder="Buscar projeto"
             />
             <NativeSelect
-              className="w-full sm:w-44"
+              className="w-full sm:w-auto sm:max-w-60"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
