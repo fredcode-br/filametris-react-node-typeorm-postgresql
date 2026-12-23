@@ -329,6 +329,12 @@ describe('products', () => {
       .put(`/products/${typed.body.id}`, { name: 'D', categoryId: cat.body.id, colorId: col.id })
       .expect(200);
     expect(chosen.body.sku).toBe('INF0020COL');
+    // Also when the category is chosen later.
+    const loose = await u.api.post('/products', { name: 'E', sku: 'INF0030COL' }).expect(201);
+    const placed = await u.api
+      .put(`/products/${loose.body.id}`, { name: 'E', categoryId: cat.body.id, colorId: col.id })
+      .expect(200);
+    expect(placed.body.sku).toBe('INF0030COL');
   });
 
   it('attaches print files by link', async () => {

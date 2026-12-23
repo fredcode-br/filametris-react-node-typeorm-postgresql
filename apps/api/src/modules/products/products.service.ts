@@ -196,15 +196,9 @@ async function applySku(
   if (!category.code)
     throw unprocessable(`Defina o código de 3 letras da categoria "${category.name}".`);
   const keepNumber = previous?.categoryId === product.categoryId && product.skuNumber !== null;
-  // A SKU typed earlier in the same format and category keeps its number (INF0007… → INF0007COL).
+  // A SKU typed earlier in the format with this category's code keeps its number (INF0007… → INF0007COL).
   const typed = (previous?.sku ?? '').match(SKU_PATTERN);
-  const adopt =
-    !keepNumber &&
-    typed &&
-    typed[1] === category.code &&
-    previous?.categoryId === product.categoryId
-      ? Number(typed[2])
-      : null;
+  const adopt = !keepNumber && typed && typed[1] === category.code ? Number(typed[2]) : null;
   if (adopt !== null) await bumpSkuSequence(ctx, category.id, adopt);
   let number = keepNumber ? product.skuNumber! : (adopt ?? (await nextSkuNumber(ctx, category.id)));
   // Skip numbers already taken (e.g. a SKU typed by hand before automatic SKUs existed).
