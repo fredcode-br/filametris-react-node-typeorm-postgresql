@@ -1,10 +1,12 @@
 import { InitialSchema1797381434789 } from './1797381434789-InitialSchema.js';
 import { SystemData1797381435789 } from './1797381435789-SystemData.js';
 import { ProductSku1797998027980 } from './1797998027980-ProductSku.js';
+import { ProductFileKind1797998629697 } from './1797998629697-ProductFileKind.js';
 
 /** Ordered list of migrations (explicit imports work in dev, tests and the compiled build). */
 export const migrations = [
   InitialSchema1797381434789,
   SystemData1797381435789,
   ProductSku1797998027980,
+  ProductFileKind1797998629697,
 ];

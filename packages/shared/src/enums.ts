@@ -36,6 +36,9 @@ export type CommercialUse = (typeof COMMERCIAL_USE)[number];
 export const PRODUCT_FILE_FORMATS = ['stl', '3mf', 'obj', 'gcode', 'step', 'stp'] as const;
 export type ProductFileFormat = (typeof PRODUCT_FILE_FORMATS)[number];
 
+export const PRODUCT_FILE_KINDS = ['base', 'project'] as const;
+export type ProductFileKind = (typeof PRODUCT_FILE_KINDS)[number];
+
 export const PROJECT_STATUSES = ['draft', 'calculated', 'finalized', 'cancelled'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 

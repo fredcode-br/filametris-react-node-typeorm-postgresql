@@ -7,7 +7,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 ### Adicionado
 
 - Monorepo pnpm com `apps/api`, `apps/web`, `packages/calc-engine` e `packages/shared`; TypeScript estrito, ESLint, Prettier, Vitest e CI no GitHub Actions.
-- Docker Compose com PostgreSQL 16 (porta 5433 no host), Mailpit (e-mails), a API (arquivos no volume `api-uploads`) e a web.
+- Docker Compose com PostgreSQL 16 (porta 5433 no host), Mailpit (e-mails), a API e a web.
 - `@filametris/calc-engine`: motor de cálculo puro em aritmética decimal (filamento, impressora, insumos, embalagens, projeto com taxa de falha, precificação com perfis de venda, arredondamento, preço mínimo e simulação). 46 testes.
 - `@filametris/shared`: contratos Zod compartilhados entre API e web, com aceitação de vírgula decimal. 9 testes.
 - API REST `/api/v1` (Express 5 + TypeORM 1 + PostgreSQL) com documentação Swagger em `/api/docs`:
@@ -25,6 +25,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Imagem Docker do front-end (nginx) no Docker Compose, em http://localhost:8080.
 
 - SKU automático de produtos no formato `INF0001COL` (código da categoria + número sequencial na categoria + código da cor). As categorias de produto têm código de 3 letras único, e há um cadastro de cores (16 cores iniciais). O produto passa a ter cor. Migração `ProductSku` cria as cores e os códigos das categorias que já existiam.
+- Arquivos organizados em pastas no computador: `<Empresa>/Produtos/<SKU - Nome>/` com o arquivo base na raiz e as subpastas `Imagens` e `Projetos`; comprovantes em `<Empresa>/Despesas/<AAAA-MM>/`; removidos em `Lixeira`. No Docker, a pasta é `FILES_DIR`. Arquivos de impressão ganham o tipo base ou projeto (migração `ProductFileKind`). A API organiza os arquivos antigos ao iniciar.
 
 ### Alterado
 

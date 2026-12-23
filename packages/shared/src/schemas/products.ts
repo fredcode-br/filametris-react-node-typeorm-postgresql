@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import { listQuerySchema } from '../common.js';
-import { COMMERCIAL_USE, PRODUCT_FILE_FORMATS, PRODUCT_STATUSES } from '../enums.js';
+import {
+  COMMERCIAL_USE,
+  PRODUCT_FILE_FORMATS,
+  PRODUCT_FILE_KINDS,
+  PRODUCT_STATUSES,
+  type ProductFileFormat,
+} from '../enums.js';
+
+/** 3MF and G-code are print projects; STL, OBJ and STEP are models. */
+export const defaultProductFileKind = (format: ProductFileFormat) =>
+  format === '3mf' || format === 'gcode' ? ('project' as const) : ('base' as const);
 import {
   booleanish,
   optionalText,
@@ -86,13 +96,16 @@ export const productFileSchema = z
     version: optionalText(40),
     description: optionalText(1000),
     format: z.enum(PRODUCT_FILE_FORMATS),
+    /** base = model (root of the product folder); project = print/slicer file (Projetos). */
+    kind: z.enum(PRODUCT_FILE_KINDS).optional(),
     fileId: optionalUuid(),
     externalUrl: optionalUrl(),
   })
   .refine((v) => !!v.fileId || !!v.externalUrl, {
     message: 'Envie um arquivo ou informe um link externo.',
     path: ['externalUrl'],
-  });
+  })
+  .transform((v) => ({ ...v, kind: v.kind ?? defaultProductFileKind(v.format) }));
 export type ProductFileInput = z.input<typeof productFileSchema>;
 
 export const productImagesSchema = z.object({

@@ -1,7 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PRODUCT_FILE_FORMATS, productFileSchema } from '@filametris/shared';
+import {
+  PRODUCT_FILE_FORMATS,
+  defaultProductFileKind,
+  productFileSchema,
+} from '@filametris/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, FileBox, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
+import { ExternalLink, FileBox, FolderOpen, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useParams } from 'react-router';
@@ -90,6 +94,23 @@ export default function ProductDetailPage() {
                 <Stat label="Autor do modelo" value={p.modelAuthor ?? '—'} />
                 <Stat label="Projetos" value={p.projectCount ?? 0} />
               </dl>
+              {p.folder && (
+                <div className="mt-4 grid gap-1 text-sm">
+                  <span className="text-muted-foreground">Pasta dos arquivos</span>
+                  <button
+                    type="button"
+                    title="Copiar caminho"
+                    className="flex items-start gap-1.5 break-all rounded-md bg-muted px-2 py-1.5 text-left font-mono text-xs hover:bg-muted/70"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(p.folder!.replaceAll('/', '\\'));
+                      toast.success('Caminho copiado.');
+                    }}
+                  >
+                    <FolderOpen className="mt-0.5 size-3.5 shrink-0" />
+                    {p.folder.replaceAll('/', ' › ')}
+                  </button>
+                </div>
+              )}
               <div className="mt-4 grid gap-1 text-sm">
                 {p.modelUrl && (
                   <a
@@ -394,7 +415,10 @@ function FilesTab({ product }: { product: Product }) {
                     )}
                   </TD>
                   <TD>
-                    <Badge variant="secondary">{f.format.toUpperCase()}</Badge>
+                    <Badge variant="secondary">{f.format.toUpperCase()}</Badge>{' '}
+                    <span className="text-xs text-muted-foreground">
+                      {f.kind === 'project' ? 'Projeto' : 'Base'}
+                    </span>
                   </TD>
                   <TD>{f.version ?? '—'}</TD>
                   <TD className="text-right">
@@ -470,6 +494,7 @@ function ProductFileForm({
       version: file?.version ?? '',
       description: file?.description ?? '',
       format: (file?.format as FIn['format']) ?? 'stl',
+      kind: file?.kind ?? 'base',
       fileId: file?.fileId ?? '',
       externalUrl: file?.externalUrl ?? '',
     },
@@ -497,12 +522,31 @@ function ProductFileForm({
         </Field>
         <Field label="Formato" error={e.format?.message}>
           {(p) => (
-            <NativeSelect {...p} {...form.register('format')}>
+            <NativeSelect
+              {...p}
+              {...form.register('format', {
+                onChange: (ev: React.ChangeEvent<HTMLSelectElement>) =>
+                  form.setValue('kind', defaultProductFileKind(ev.target.value as FIn['format'])),
+              })}
+            >
               {PRODUCT_FILE_FORMATS.map((f) => (
                 <option key={f} value={f}>
                   {f.toUpperCase()}
                 </option>
               ))}
+            </NativeSelect>
+          )}
+        </Field>
+        <Field
+          label="Tipo"
+          error={e.kind?.message}
+          hint="Define a pasta: o arquivo base fica na pasta do produto; projetos ficam em Projetos."
+          className="sm:col-span-2"
+        >
+          {(p) => (
+            <NativeSelect {...p} {...form.register('kind')}>
+              <option value="base">Arquivo base (modelo: STL, OBJ, STEP)</option>
+              <option value="project">Projeto de impressão (3MF, G-code)</option>
             </NativeSelect>
           )}
         </Field>
@@ -538,8 +582,10 @@ function ProductFileForm({
                   if (!form.getValues('name'))
                     form.setValue('name', f.originalName.replace(/\.[^.]+$/, ''));
                   const ext = f.originalName.split('.').pop()?.toLowerCase();
-                  if (ext && (PRODUCT_FILE_FORMATS as readonly string[]).includes(ext))
+                  if (ext && (PRODUCT_FILE_FORMATS as readonly string[]).includes(ext)) {
                     form.setValue('format', ext as FIn['format']);
+                    form.setValue('kind', defaultProductFileKind(ext as FIn['format']));
+                  }
                 }}
               />
             </div>

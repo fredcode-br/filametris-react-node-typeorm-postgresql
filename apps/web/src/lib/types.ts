@@ -271,6 +271,7 @@ export interface ProductFile extends Timestamps {
   version: string | null;
   description: string | null;
   format: string;
+  kind: 'base' | 'project';
   fileId: string | null;
   file: StoredFileRef | null;
   externalUrl: string | null;
@@ -310,6 +311,8 @@ export interface Product extends Timestamps {
   }[];
   files?: ProductFile[];
   projectCount?: number;
+  /** Product folder, relative to the files folder (Empresa/Produtos/SKU - Nome). */
+  folder?: string;
 }
 
 export interface ProductHistoryEntry {

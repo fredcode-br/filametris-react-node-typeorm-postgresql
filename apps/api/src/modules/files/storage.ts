@@ -1,9 +1,11 @@
 import { createReadStream } from 'node:fs';
-import { copyFile, mkdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, rename, rm, rmdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { Readable } from 'node:stream';
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
+  HeadObjectCommand,
   GetObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -17,6 +19,10 @@ export interface StorageDriver {
   signedUrl(key: string, fileName: string, ttlSeconds: number): Promise<string | null>;
   read(key: string): Promise<Readable>;
   delete(key: string): Promise<void>;
+  exists(key: string): Promise<boolean>;
+  copy(fromKey: string, toKey: string): Promise<void>;
+  /** Moves an object; with the local driver, empty folders left behind are removed. */
+  move(fromKey: string, toKey: string): Promise<void>;
 }
 
 class LocalStorage implements StorageDriver {
@@ -45,7 +51,51 @@ class LocalStorage implements StorageDriver {
   }
 
   async delete(key: string): Promise<void> {
-    await rm(this.resolve(key), { force: true });
+    const target = this.resolve(key);
+    await rm(target, { force: true });
+    await this.pruneEmptyDirs(path.dirname(target));
+  }
+
+  async exists(key: string): Promise<boolean> {
+    try {
+      await stat(this.resolve(key));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async copy(fromKey: string, toKey: string): Promise<void> {
+    const target = this.resolve(toKey);
+    await mkdir(path.dirname(target), { recursive: true });
+    await copyFile(this.resolve(fromKey), target);
+  }
+
+  async move(fromKey: string, toKey: string): Promise<void> {
+    const source = this.resolve(fromKey);
+    const target = this.resolve(toKey);
+    await mkdir(path.dirname(target), { recursive: true });
+    try {
+      await rename(source, target);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EXDEV') throw err;
+      await copyFile(source, target);
+      await rm(source, { force: true });
+    }
+    await this.pruneEmptyDirs(path.dirname(source));
+  }
+
+  /** Removes empty folders up to (not including) the storage root. */
+  private async pruneEmptyDirs(dir: string) {
+    let current = dir;
+    while (current.startsWith(this.root + path.sep)) {
+      try {
+        await rmdir(current);
+      } catch {
+        return; // not empty (or already gone)
+      }
+      current = path.dirname(current);
+    }
   }
 }
 
@@ -102,6 +152,30 @@ class S3Storage implements StorageDriver {
 
   async delete(key: string): Promise<void> {
     await this.client.send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+  }
+
+  async exists(key: string): Promise<boolean> {
+    try {
+      await this.client.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async copy(fromKey: string, toKey: string): Promise<void> {
+    await this.client.send(
+      new CopyObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: toKey,
+        CopySource: `${env.S3_BUCKET}/${fromKey.split('/').map(encodeURIComponent).join('/')}`,
+      }),
+    );
+  }
+
+  async move(fromKey: string, toKey: string): Promise<void> {
+    await this.copy(fromKey, toKey);
+    await this.delete(fromKey);
   }
 }
 

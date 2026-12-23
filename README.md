@@ -64,7 +64,20 @@ docker compose exec api node dist/database/seeds/demo.js   # opcional: conta dem
 
 Front-end em http://localhost:8080 (o nginx encaminha `/api` para a API).
 
-Os arquivos enviados (imagens, comprovantes, arquivos de impressão) ficam em `STORAGE_LOCAL_DIR` (no Docker, no volume `api-uploads`). Em produção, `STORAGE_DRIVER=s3` usa qualquer serviço compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2...).
+Os arquivos enviados ficam numa pasta do computador, organizada para ser aberta no Explorador de Arquivos:
+
+```
+<Empresa>/
+  Produtos/
+    INF0001COL - Suporte notebook/
+      arquivobase.stl          arquivos base (STL, OBJ, STEP)
+      Imagens/Imagem1.png
+      Projetos/projeto1.3mf    projetos de impressão (3MF, G-code)
+  Despesas/2026-12/2026-12-10 Conta de luz.pdf
+  Lixeira/                     arquivos que nenhum cadastro usa mais (nunca são apagados)
+```
+
+No Docker, a pasta é `FILES_DIR` no `.env` (padrão `./arquivos`; pode ser absoluta, como `D:\Filametris\Arquivos`). Sem Docker, é `STORAGE_LOCAL_DIR`. Renomear o produto ou mudar o SKU renomeia a pasta. Ao iniciar, a API organiza arquivos enviados antes desse formato. No Linux, crie a pasta antes e dê permissão ao usuário 1000 (`sudo chown 1000 arquivos`). Em produção, `STORAGE_DRIVER=s3` usa qualquer serviço compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2...), com a mesma organização das chaves.
 
 Se a porta 5433 também estiver ocupada, defina outra em `POSTGRES_PORT` no `.env` e ajuste `DATABASE_URL`.
 

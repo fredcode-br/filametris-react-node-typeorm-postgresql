@@ -14,6 +14,7 @@ import { addDays, addMonthsClamped, todayInTimeZone } from '../../lib/dates.js';
 import { conflict, unprocessable } from '../../lib/errors.js';
 import { likeTerm, paginate } from '../../lib/pagination.js';
 import { audit, diff } from '../audit/audit.service.js';
+import { moveUnusedToTrash, syncExpenseReceipt } from '../files/file-folders.js';
 import { getOwnedFile } from '../files/files.service.js';
 import { ExpenseCategory } from './expense-category.entity.js';
 import { ExpenseRecurrence } from './expense-recurrence.entity.js';
@@ -285,7 +286,7 @@ async function validateExpenseRefs(ctx: RequestContext, input: Out<typeof expens
 }
 
 export async function createExpense(ctx: RequestContext, input: Out<typeof expenseSchema>) {
-  return ctx.transaction(async (tx) => {
+  const created = await ctx.transaction(async (tx) => {
     await validateExpenseRefs(tx, input);
     const repo = tx.repo(Expense);
     const saved = await repo.save(
@@ -294,6 +295,8 @@ export async function createExpense(ctx: RequestContext, input: Out<typeof expen
     await audit(tx, 'expense', saved.id, 'create', { ...input });
     return getExpense(tx, saved.id);
   });
+  if (input.receiptFileId) await syncExpenseReceipt(ctx, created.id);
+  return created;
 }
 
 export async function updateExpense(
@@ -301,16 +304,21 @@ export async function updateExpense(
   id: string,
   input: Out<typeof expenseSchema>,
 ) {
-  return ctx.transaction(async (tx) => {
+  let previousReceipt: string | null = null;
+  const updated = await ctx.transaction(async (tx) => {
     const repo = tx.repo(Expense);
     const expense = await repo.getById(id);
     await validateExpenseRefs(tx, input);
+    previousReceipt = expense.receiptFileId;
     const before = { ...expense };
     Object.assign(expense, input, { paidAt: input.status === 'paid' ? input.paidAt : null });
     await repo.save(expense);
     await audit(tx, 'expense', id, 'update', diff(before, { ...input }));
     return getExpense(tx, id);
   });
+  await syncExpenseReceipt(ctx, id);
+  if (previousReceipt !== input.receiptFileId) await moveUnusedToTrash(ctx, [previousReceipt]);
+  return updated;
 }
 
 export async function markPaid(

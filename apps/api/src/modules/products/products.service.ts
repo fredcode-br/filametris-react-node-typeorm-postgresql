@@ -12,7 +12,13 @@ import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';
 import { conflict, notFound, unprocessable } from '../../lib/errors.js';
 import { likeTerm, paginate } from '../../lib/pagination.js';
-import { getOwnedFile, serializeFile } from '../files/files.service.js';
+import {
+  moveUnusedToTrash,
+  organizationFolder,
+  productFolder,
+  syncProductFiles,
+} from '../files/file-folders.js';
+import { cloneStoredFile, getOwnedFile, serializeFile } from '../files/files.service.js';
 import { ProjectCalculation } from '../projects/project-history.entity.js';
 import { Project } from '../projects/project.entity.js';
 import { ProductCategory } from './product-category.entity.js';
@@ -252,6 +258,8 @@ export async function getProduct(ctx: RequestContext, id: string) {
     .repo(ProductFile)
     .find({ where: { productId: id }, relations: { file: true }, order: { createdAt: 'DESC' } });
   const projectCount = await ctx.repo(Project).count({ productId: id });
+  /** Folder (relative to the files folder) where this product's files are kept. */
+  const folder = `${await organizationFolder(ctx)}/Produtos/${await productFolder(ctx, p)}`;
   return {
     ...p,
     mainImageFile: p.mainImageFile ? serializeFile(p.mainImageFile) : null,
@@ -268,6 +276,7 @@ export async function getProduct(ctx: RequestContext, id: string) {
     })),
     files: files.map((f) => ({ ...f, file: f.file ? serializeFile(f.file) : null })),
     projectCount,
+    folder,
   };
 }
 
@@ -314,7 +323,7 @@ async function replaceComponents(
 }
 
 export async function createProduct(ctx: RequestContext, input: Out<typeof productSchema>) {
-  return ctx.transaction(async (tx) => {
+  const created = await ctx.transaction(async (tx) => {
     await validateProduct(tx, input);
     const { components, ...data } = input;
     const repo = tx.repo(Product);
@@ -324,6 +333,7 @@ export async function createProduct(ctx: RequestContext, input: Out<typeof produ
     await replaceComponents(tx, saved.id, components);
     return getProduct(tx, saved.id);
   });
+  return created;
 }
 
 export async function updateProduct(
@@ -331,7 +341,7 @@ export async function updateProduct(
   id: string,
   input: Out<typeof productSchema>,
 ) {
-  return ctx.transaction(async (tx) => {
+  await ctx.transaction(async (tx) => {
     const repo = tx.repo(Product);
     const p = await repo.getById(id);
     await validateProduct(tx, input, id);
@@ -341,12 +351,14 @@ export async function updateProduct(
     await applySku(tx, p, previous);
     await repo.save(p);
     await replaceComponents(tx, id, components);
-    return getProduct(tx, id);
   });
+  // Name or SKU may have changed: rename the product folder (after commit).
+  await syncProductFiles(ctx, id);
+  return getProduct(ctx, id);
 }
 
 export async function duplicateProduct(ctx: RequestContext, id: string) {
-  return ctx.transaction(async (tx) => {
+  const copyId = await ctx.transaction(async (tx) => {
     const repo = tx.repo(Product);
     const p = await repo.getById(id);
     const components = await tx
@@ -371,6 +383,8 @@ export async function duplicateProduct(ctx: RequestContext, id: string) {
       name: `${p.name} (cópia)`.slice(0, 120),
       sku: null,
       skuNumber: null,
+      // Each product owns its files (they live in its folder), so files are copied.
+      mainImageFileId: p.mainImageFileId ? (await cloneStoredFile(tx, p.mainImageFileId)).id : null,
     });
     await applySku(tx, draft, null);
     const copy = await repo.save(draft);
@@ -386,30 +400,39 @@ export async function duplicateProduct(ctx: RequestContext, id: string) {
     );
     const imgRepo = tx.repo(ProductImage);
     if (images.length) {
-      await imgRepo.saveMany(
-        images.map((i) =>
-          imgRepo.create({ productId: copy.id, fileId: i.fileId, position: i.position }),
-        ),
-      );
+      const copies = [];
+      for (const i of images) {
+        const fileId =
+          i.fileId === p.mainImageFileId && copy.mainImageFileId
+            ? copy.mainImageFileId
+            : (await cloneStoredFile(tx, i.fileId)).id;
+        copies.push(imgRepo.create({ productId: copy.id, fileId, position: i.position }));
+      }
+      await imgRepo.saveMany(copies);
     }
     const fileRepo = tx.repo(ProductFile);
     if (files.length) {
-      await fileRepo.saveMany(
-        files.map((f) =>
+      const copies = [];
+      for (const f of files) {
+        copies.push(
           fileRepo.create({
             productId: copy.id,
             name: f.name,
             version: f.version,
             description: f.description,
             format: f.format,
-            fileId: f.fileId,
+            kind: f.kind,
+            fileId: f.fileId ? (await cloneStoredFile(tx, f.fileId)).id : null,
             externalUrl: f.externalUrl,
           }),
-        ),
-      );
+        );
+      }
+      await fileRepo.saveMany(copies);
     }
-    return getProduct(tx, copy.id);
+    return copy.id;
   });
+  await syncProductFiles(ctx, copyId);
+  return getProduct(ctx, copyId);
 }
 
 export async function setProductArchived(ctx: RequestContext, id: string, archived: boolean) {
@@ -421,14 +444,21 @@ export async function setProductArchived(ctx: RequestContext, id: string, archiv
 }
 
 export async function deleteProduct(ctx: RequestContext, id: string) {
+  const fileIds: (string | null)[] = [];
   await ctx.transaction(async (tx) => {
     const repo = tx.repo(Product);
     const p = await repo.getById(id);
+    fileIds.push(
+      p.mainImageFileId,
+      ...(await tx.repo(ProductImage).find({ where: { productId: id } })).map((i) => i.fileId),
+      ...(await tx.repo(ProductFile).find({ where: { productId: id } })).map((f) => f.fileId),
+    );
     if (await tx.repo(Project).exists({ productId: id })) {
       throw conflict('Produto vinculado a projetos. Arquive-o para manter o histórico.');
     }
     await repo.remove(p);
   });
+  await moveUnusedToTrash(ctx, fileIds);
 }
 
 export async function setImages(
@@ -436,9 +466,14 @@ export async function setImages(
   id: string,
   input: Out<typeof productImagesSchema>,
 ) {
-  return ctx.transaction(async (tx) => {
+  const before: (string | null)[] = [];
+  await ctx.transaction(async (tx) => {
     const repo = tx.repo(Product);
     const p = await repo.getById(id);
+    before.push(
+      p.mainImageFileId,
+      ...(await tx.repo(ProductImage).find({ where: { productId: id } })).map((i) => i.fileId),
+    );
     const ids = [...new Set(input.imageFileIds)];
     for (const fid of [...ids, ...(input.mainImageFileId ? [input.mainImageFileId] : [])]) {
       await getOwnedFile(tx, fid, 'product_image');
@@ -453,8 +488,10 @@ export async function setImages(
       await imgRepo.saveMany(
         ids.map((fileId, position) => imgRepo.create({ productId: id, fileId, position })),
       );
-    return getProduct(tx, id);
   });
+  await syncProductFiles(ctx, id);
+  await moveUnusedToTrash(ctx, before);
+  return getProduct(ctx, id);
 }
 
 // ─── Print files ─────────────────────────────────────────────────────────────
@@ -468,6 +505,7 @@ export async function addFile(
   if (input.fileId) await getOwnedFile(ctx, input.fileId, 'product_file');
   const repo = ctx.repo(ProductFile);
   await repo.save(repo.create({ ...input, productId }));
+  await syncProductFiles(ctx, productId);
   return getProduct(ctx, productId);
 }
 
@@ -481,8 +519,11 @@ export async function updateFile(
   const f = await repo.getById(fileId);
   if (f.productId !== productId) throw notFound();
   if (input.fileId) await getOwnedFile(ctx, input.fileId, 'product_file');
+  const previousFileId = f.fileId;
   Object.assign(f, input);
   await repo.save(f);
+  await syncProductFiles(ctx, productId);
+  await moveUnusedToTrash(ctx, [previousFileId]);
   return getProduct(ctx, productId);
 }
 
@@ -490,7 +531,9 @@ export async function removeFile(ctx: RequestContext, productId: string, fileId:
   const repo = ctx.repo(ProductFile);
   const f = await repo.getById(fileId);
   if (f.productId !== productId) throw notFound();
+  const storedId = f.fileId;
   await repo.remove(f);
+  await moveUnusedToTrash(ctx, [storedId]);
   return getProduct(ctx, productId);
 }
 

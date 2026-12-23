@@ -6,6 +6,7 @@ import { Product } from './product.entity.js';
 @Entity('product_files')
 @Index(['productId'])
 @Check('chk_product_file_format', `"format" IN ('stl','3mf','obj','gcode','step','stp')`)
+@Check('chk_product_file_kind', `"kind" IN ('base','project')`)
 @Check('chk_product_file_source', `"file_id" IS NOT NULL OR "external_url" IS NOT NULL`)
 export class ProductFile extends TenantEntity {
   @Column({ type: 'uuid' })
@@ -26,6 +27,10 @@ export class ProductFile extends TenantEntity {
 
   @Column({ type: 'varchar', length: 10 })
   format: string;
+
+  /** base = model at the root of the product folder; project = slicer/print file (Projetos). */
+  @Column({ type: 'varchar', length: 10, default: 'base' })
+  kind: 'base' | 'project';
 
   @Column({ type: 'uuid', nullable: true })
   fileId: string | null;

@@ -13,6 +13,7 @@ import { env } from '../../config/env.js';
 import { dataSource } from '../../database/data-source.js';
 import type { RequestContext } from '../../lib/context.js';
 import { AppError, badRequest, notFound } from '../../lib/errors.js';
+import { safeName, uploadFolder } from './file-folders.js';
 import { StoredFile } from './stored-file.entity.js';
 import { storage } from './storage.js';
 
@@ -74,7 +75,9 @@ export async function uploadFile(
       .extname(file.originalname)
       .toLowerCase()
       .replace(/[^a-z0-9.]/g, '');
-    const key = `${ctx.organizationId}/${purpose}/${randomUUID()}${ext}`;
+    // Temporary place; the file moves to its record's folder once a record uses it.
+    const base = safeName(path.basename(file.originalname, path.extname(file.originalname)), 80);
+    const key = `${await uploadFolder(ctx)}/${randomUUID().slice(0, 8)} ${base}${ext}`;
     const checksum = await sha256File(file.path);
     await storage().put(key, file.path, file.mimetype);
     const repo = ctx.manager.getRepository(StoredFile);
@@ -94,6 +97,21 @@ export async function uploadFile(
   } finally {
     await rm(file.path, { force: true });
   }
+}
+
+/** Physical copy of a stored file (used when duplicating records). */
+export async function cloneStoredFile(ctx: RequestContext, id: string): Promise<StoredFile> {
+  const src = await getOwnedFile(ctx, id);
+  const ext = path
+    .extname(src.originalName)
+    .toLowerCase()
+    .replace(/[^a-z0-9.]/g, '');
+  const base = safeName(path.basename(src.originalName, path.extname(src.originalName)), 80);
+  const key = `${await uploadFolder(ctx)}/${randomUUID().slice(0, 8)} ${base}${ext}`;
+  await storage().copy(src.storageKey, key);
+  const repo = ctx.manager.getRepository(StoredFile);
+  const { id: _id, createdAt: _c, ...data } = src;
+  return repo.save(repo.create({ ...data, storageKey: key, uploadedBy: ctx.userId }));
 }
 
 export async function getOwnedFile(

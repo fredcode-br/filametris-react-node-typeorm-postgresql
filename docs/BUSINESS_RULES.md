@@ -54,6 +54,15 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 - Sem categoria ou cor, o SKU continua opcional e digitado à mão.
 - Se o SKU calculado já existir (por exemplo, digitado à mão antes), o próximo número livre é usado.
 
+## Pastas de arquivos
+
+- Cada produto tem uma pasta `<Empresa>/Produtos/<SKU - Nome>` (só o nome quando não há SKU; um código curto é acrescentado se dois produtos tiverem o mesmo nome). Arquivos base ficam na raiz, imagens em `Imagens` e projetos de impressão em `Projetos`.
+- O tipo do arquivo de impressão (base ou projeto) é escolhido no cadastro; o padrão é base para STL, OBJ e STEP e projeto para 3MF e G-code.
+- Comprovantes ficam em `<Empresa>/Despesas/<AAAA-MM>/<data> <descrição>`.
+- Um envio fica em `<Empresa>/_Envios` até ser usado por um cadastro. Arquivo removido de um cadastro, ou de um produto excluído, vai para `<Empresa>/Lixeira` e nunca é apagado automaticamente.
+- Produto duplicado recebe cópias dos arquivos, na pasta dele.
+- Nomes repetidos na mesma pasta recebem " (2)", " (3)"…
+
 ## Projetos
 
 - Status: Rascunho → Calculado → Finalizado, ou Cancelado.
