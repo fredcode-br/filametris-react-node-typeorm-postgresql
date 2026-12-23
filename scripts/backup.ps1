@@ -30,26 +30,13 @@ function Log([string]$msg) {
   Write-Output $line
 }
 
-function Wait-Docker([int]$seconds) {
-  $deadline = (Get-Date).AddSeconds($seconds)
-  while ((Get-Date) -lt $deadline) {
-    docker info *> $null
-    if ($LASTEXITCODE -eq 0) { return $true }
-    Start-Sleep -Seconds 5
-  }
-  return $false
-}
+. (Join-Path $ProjectDir 'scripts\docker-desktop.ps1')
 
 try {
   Set-Location $ProjectDir
-  docker info *> $null
-  if ($LASTEXITCODE -ne 0) {
-    $exe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
-    if (Test-Path $exe) {
-      Log 'Docker parado: abrindo o Docker Desktop.'
-      Start-Process $exe | Out-Null
-    }
-    if (-not (Wait-Docker 240)) { throw 'O Docker não ficou disponível em 4 minutos.' }
+  if (-not (Test-Docker)) {
+    Log 'Docker parado: abrindo o Docker Desktop.'
+    Start-DockerDesktop 240
   }
 
   docker compose up -d postgres *> $null

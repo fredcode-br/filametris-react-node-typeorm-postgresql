@@ -41,6 +41,8 @@ function Wait-Until([scriptblock]$check, [int]$seconds) {
   return $false
 }
 
+. (Join-Path $ProjectDir 'scripts\docker-desktop.ps1')
+
 try {
   Set-Location $ProjectDir
   # Already running: just open it.
@@ -49,14 +51,9 @@ try {
     exit 0
   }
 
-  docker info *> $null
-  if ($LASTEXITCODE -ne 0) {
-    $exe = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
-    if (-not (Test-Path $exe)) { throw 'Docker Desktop não encontrado. Instale ou abra o Docker.' }
+  if (-not (Test-Docker)) {
     Log 'Abrindo o Docker Desktop...'
-    Start-Process $exe | Out-Null
-    $ok = Wait-Until { docker info *> $null; $LASTEXITCODE -eq 0 } 240
-    if (-not $ok) { throw 'O Docker não ficou disponível em 4 minutos.' }
+    Start-DockerDesktop 240
   }
 
   Log 'Iniciando o Filametris...'
