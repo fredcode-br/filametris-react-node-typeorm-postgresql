@@ -83,6 +83,14 @@ No Docker, a pasta é `FILES_DIR` no `.env` (padrão `./arquivos`; pode ser abso
 
 Se a porta 5433 também estiver ocupada, defina outra em `POSTGRES_PORT` no `.env` e ajuste `DATABASE_URL`.
 
+## Atalho na área de trabalho (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\criar-atalho.ps1
+```
+
+Cria o atalho **Filametris** na área de trabalho. Ao clicar, ele abre o Docker Desktop se estiver fechado, inicia os containers e abre http://localhost:8080 no navegador quando o sistema estiver pronto. Se já estiver rodando, abre na hora. Erros aparecem numa janela, com detalhes em `scripts\iniciar.log`.
+
 ## Backup (Windows)
 
 Os scripts em `scripts/` fazem backup do banco do Docker Compose em uma pasta (que pode ser sincronizada pelo Google Drive ou OneDrive):
