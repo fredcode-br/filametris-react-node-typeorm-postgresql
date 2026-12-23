@@ -73,7 +73,7 @@ export default function SuppliesPage() {
               placeholder="Buscar insumo ou fornecedor"
             />
             <NativeSelect
-              className="w-full sm:w-44"
+              className="w-full sm:w-auto sm:max-w-60"
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);

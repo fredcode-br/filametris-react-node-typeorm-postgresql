@@ -85,7 +85,7 @@ export default function FilamentsPage() {
               placeholder="Buscar nome, cor ou fabricante"
             />
             <NativeSelect
-              className="w-full sm:w-44"
+              className="w-full sm:w-auto sm:max-w-60"
               value={materialId}
               onChange={(e) => {
                 setMaterialId(e.target.value);

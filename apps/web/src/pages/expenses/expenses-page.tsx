@@ -257,7 +257,7 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
               placeholder="Buscar descrição ou fornecedor"
             />
             <NativeSelect
-              className="w-full sm:w-40"
+              className="w-full sm:w-auto sm:max-w-60"
               value={filters.status}
               onChange={(e) => set({ status: e.target.value })}
               aria-label="Status"
@@ -270,7 +270,7 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
               ))}
             </NativeSelect>
             <NativeSelect
-              className="w-full sm:w-48"
+              className="w-full sm:w-auto sm:max-w-60"
               value={filters.categoryId}
               onChange={(e) => set({ categoria: e.target.value })}
               aria-label="Categoria"
@@ -328,16 +328,22 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
               <TBody>
                 {data.data.map((e) => (
                   <TR key={e.id}>
-                    <TD className="max-w-64">
-                      <button
-                        className="truncate text-left font-medium hover:underline"
-                        onClick={() => onEdit(e)}
-                      >
-                        {e.description}
-                      </button>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        {e.recurrenceId && <Repeat className="size-3" aria-label="Recorrente" />}
-                        <span className="truncate">{e.supplierName}</span>
+                    <TD className="min-w-48">
+                      {/* Long descriptions wrap (up to 2 lines) instead of covering the next column. */}
+                      <div className="max-w-md">
+                        <button
+                          className="line-clamp-2 text-left font-medium break-words hover:underline"
+                          title={e.description}
+                          onClick={() => onEdit(e)}
+                        >
+                          {e.description}
+                        </button>
+                        <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                          {e.recurrenceId && (
+                            <Repeat className="size-3 shrink-0" aria-label="Recorrente" />
+                          )}
+                          <span className="truncate">{e.supplierName}</span>
+                        </div>
                       </div>
                     </TD>
                     <TD className="text-muted-foreground">
