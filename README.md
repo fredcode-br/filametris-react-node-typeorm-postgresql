@@ -91,7 +91,7 @@ powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -BackupDir "D:\Filam
 # agenda um backup diário (12:30; se o PC estiver desligado, roda assim que ligar)
 powershell -ExecutionPolicy Bypass -File scripts\install-backup-task.ps1 -BackupDir "D:\Filametris\Arquivos\Empresa\Backups"
 # restaura um backup (guarda antes uma cópia dos dados atuais)
-powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -DumpFile "D:\...\filametris-2026-12-23_1230.dump"
+powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -DumpFile "D:\...\filametris-2026-12-23_123000.dump"
 ```
 
 Os arquivos enviados (imagens, STL, comprovantes) já ficam na pasta `FILES_DIR`; copie ou sincronize essa pasta também. Cada execução é registrada em `backup.log`, na pasta dos backups.

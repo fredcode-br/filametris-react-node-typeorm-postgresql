@@ -12,12 +12,15 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$DumpFile,
-  [string]$ProjectDir = (Split-Path -Parent $PSScriptRoot),
+  [string]$ProjectDir = '',
   [switch]$Yes
 )
 
 # Native commands report through $LASTEXITCODE; 'Stop' would turn their stderr into errors (PowerShell 5.1).
 $ErrorActionPreference = 'Continue'
+# $PSScriptRoot is not available in param defaults on Windows PowerShell 5.1.
+if (-not $ProjectDir) { $ProjectDir = Split-Path -Parent $PSCommandPath }
+if ((Split-Path -Leaf $ProjectDir) -eq 'scripts') { $ProjectDir = Split-Path -Parent $ProjectDir }
 if (-not (Test-Path $DumpFile)) { Write-Output "Arquivo não encontrado: $DumpFile"; exit 1 }
 Set-Location $ProjectDir
 if (-not $Yes) {

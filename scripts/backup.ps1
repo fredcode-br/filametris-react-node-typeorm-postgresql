@@ -3,8 +3,8 @@
   Backup of the Filametris database (Docker Compose) into a folder, keeping the newest N files.
 
 .DESCRIPTION
-  Writes <BackupDir>\filametris-AAAA-MM-DD_HHmm.dump (pg_dump custom format), checks that the
-  file can be read back (pg_restore --list) and deletes only older files named filametris-*.dump
+  Writes <BackupDir>\filametris-AAAA-MM-DD_HHmmss.dump (pg_dump custom format), checks that the
+  file can be read back (pg_restore --list) and deletes only older files named filametris-20*.dump (restore.ps1's safety copies are kept)
   in that folder beyond -Keep. Starts Docker Desktop and the postgres container if needed.
   Every run is logged to <BackupDir>\backup.log.
 
@@ -13,12 +13,15 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$BackupDir,
-  [string]$ProjectDir = (Split-Path -Parent $PSScriptRoot),
+  [string]$ProjectDir = '',
   [int]$Keep = 30
 )
 
 # Native commands report through $LASTEXITCODE; 'Stop' would turn their stderr into errors (PowerShell 5.1).
 $ErrorActionPreference = 'Continue'
+# $PSScriptRoot is not available in param defaults on Windows PowerShell 5.1.
+if (-not $ProjectDir) { $ProjectDir = Split-Path -Parent $PSCommandPath }
+if ((Split-Path -Leaf $ProjectDir) -eq 'scripts') { $ProjectDir = Split-Path -Parent $ProjectDir }
 New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
 $log = Join-Path $BackupDir 'backup.log'
 function Log([string]$msg) {
@@ -59,7 +62,7 @@ try {
   }
   if (-not $ready) { throw 'O banco não respondeu.' }
 
-  $name = "filametris-$(Get-Date -Format 'yyyy-MM-dd_HHmm').dump"
+  $name = "filametris-$(Get-Date -Format 'yyyy-MM-dd_HHmmss').dump"
   $target = Join-Path $BackupDir $name
   docker compose exec -T postgres pg_dump -U filametris -d filametris -Fc -f /tmp/backup.dump
   if ($LASTEXITCODE -ne 0) { throw 'pg_dump falhou.' }
@@ -72,7 +75,7 @@ try {
   docker compose exec -T postgres rm -f /tmp/backup.dump *> $null
   Log "OK $name ($([math]::Round((Get-Item $target).Length / 1KB)) KB)"
 
-  $old = Get-ChildItem -Path $BackupDir -Filter 'filametris-*.dump' |
+  $old = Get-ChildItem -Path $BackupDir -Filter 'filametris-20*.dump' |
     Sort-Object LastWriteTime -Descending | Select-Object -Skip $Keep
   foreach ($f in $old) {
     Remove-Item $f.FullName
