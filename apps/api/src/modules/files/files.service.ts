@@ -38,6 +38,16 @@ export function serializeFile(f: StoredFile) {
   };
 }
 
+/**
+ * Multipart file names arrive decoded as Latin-1 ("TrÃªs.png"); browsers send UTF-8.
+ * Re-decode when the bytes are valid UTF-8, otherwise keep the name as is.
+ */
+export function fixFileName(name: string): string {
+  if (!/[\u0080-\u00ff]/.test(name) || [...name].some((c) => c.charCodeAt(0) > 0xff)) return name;
+  const decoded = Buffer.from(name, 'latin1').toString('utf8');
+  return decoded.includes('\ufffd') ? name : decoded;
+}
+
 function validate(purpose: FilePurpose, file: Express.Multer.File) {
   if (file.size > FILE_LIMITS[purpose]) {
     throw new AppError(
@@ -69,6 +79,7 @@ export async function uploadFile(
   file: Express.Multer.File | undefined,
 ) {
   if (!file) throw badRequest('Selecione um arquivo.');
+  file.originalname = fixFileName(file.originalname);
   try {
     validate(purpose, file);
     const ext = path

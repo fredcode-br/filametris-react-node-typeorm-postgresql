@@ -144,6 +144,18 @@ export async function setColorArchived(ctx: RequestContext, id: string, archived
 
 // ─── SKU ─────────────────────────────────────────────────────────────────────
 
+/** Category code + number + color code, as produced by formatSku. */
+const SKU_PATTERN = /^([A-Z]{3})(\d{4,})([A-Z]{3})$/;
+
+/** Makes sure the sequence never hands out `atLeast` again. */
+async function bumpSkuSequence(ctx: RequestContext, categoryId: string, atLeast: number) {
+  await ctx.manager.query(
+    `UPDATE "product_categories" SET "sku_sequence" = GREATEST("sku_sequence", $3)
+     WHERE "id" = $1 AND "organization_id" = $2`,
+    [categoryId, ctx.organizationId, atLeast],
+  );
+}
+
 /** Takes the next number of the category's sequence (row lock: safe with concurrent saves). */
 async function nextSkuNumber(ctx: RequestContext, categoryId: string): Promise<number> {
   const rows: { sku_sequence: number }[] = await ctx.manager.query(
@@ -184,7 +196,17 @@ async function applySku(
   if (!category.code)
     throw unprocessable(`Defina o código de 3 letras da categoria "${category.name}".`);
   const keepNumber = previous?.categoryId === product.categoryId && product.skuNumber !== null;
-  let number = keepNumber ? product.skuNumber! : await nextSkuNumber(ctx, category.id);
+  // A SKU typed earlier in the same format and category keeps its number (INF0007… → INF0007COL).
+  const typed = (previous?.sku ?? '').match(SKU_PATTERN);
+  const adopt =
+    !keepNumber &&
+    typed &&
+    typed[1] === category.code &&
+    previous?.categoryId === product.categoryId
+      ? Number(typed[2])
+      : null;
+  if (adopt !== null) await bumpSkuSequence(ctx, category.id, adopt);
+  let number = keepNumber ? product.skuNumber! : (adopt ?? (await nextSkuNumber(ctx, category.id)));
   // Skip numbers already taken (e.g. a SKU typed by hand before automatic SKUs existed).
   for (let i = 0; i < 1000; i++) {
     const sku = formatSku(category.code, number, color.code);

@@ -277,6 +277,60 @@ describe('products', () => {
     expect(sub.body.code).toBeNull();
   });
 
+  it('adopts SKUs already typed in the automatic format', async () => {
+    const { dataSource } = await import('../src/database/data-source.js');
+    const { AdoptExistingSkus1798000000000 } =
+      await import('../src/database/migrations/1798000000000-AdoptExistingSkus.js');
+    const u = await registerUser('Adota');
+    const colors = (await u.api.get('/product-colors')).body.data as { id: string; code: string }[];
+    const col = colors.find((c) => c.code === 'COL')!;
+    // Category got TEC from its name, but the products were typed as INF….
+    const cat = await u.api
+      .post('/product-categories', { name: 'Tecnologia', code: 'TEC' })
+      .expect(201);
+    const a = await u.api
+      .post('/products', { name: 'A', sku: 'INF0001COL', categoryId: cat.body.id })
+      .expect(201);
+    await u.api
+      .post('/products', { name: 'B', sku: 'INF0007PRE', categoryId: cat.body.id })
+      .expect(201);
+    const qr = dataSource.createQueryRunner();
+    try {
+      await new AdoptExistingSkus1798000000000().up(qr);
+    } finally {
+      await qr.release();
+    }
+    const cats = (await u.api.get('/product-categories')).body.data as {
+      id: string;
+      code: string;
+      skuSequence: number;
+    }[];
+    const updated = cats.find((c) => c.id === cat.body.id)!;
+    expect(updated.code).toBe('INF');
+    expect(updated.skuSequence).toBe(7);
+    const got = await u.api.get(`/products/${a.body.id}`).expect(200);
+    expect(got.body.sku).toBe('INF0001COL');
+    expect(got.body.color.code).toBe('COL');
+    expect(got.body.skuNumber).toBe(1);
+    // Saving keeps it; a new product continues the sequence.
+    const saved = await u.api
+      .put(`/products/${a.body.id}`, { name: 'A2', categoryId: cat.body.id, colorId: col.id })
+      .expect(200);
+    expect(saved.body.sku).toBe('INF0001COL');
+    const next = await u.api
+      .post('/products', { name: 'C', categoryId: cat.body.id, colorId: col.id })
+      .expect(201);
+    expect(next.body.sku).toBe('INF0008COL');
+    // A typed SKU without a known color is adopted when the color is chosen.
+    const typed = await u.api
+      .post('/products', { name: 'D', sku: 'INF0020XYZ', categoryId: cat.body.id })
+      .expect(201);
+    const chosen = await u.api
+      .put(`/products/${typed.body.id}`, { name: 'D', categoryId: cat.body.id, colorId: col.id })
+      .expect(200);
+    expect(chosen.body.sku).toBe('INF0020COL');
+  });
+
   it('attaches print files by link', async () => {
     const u = await registerUser('Prod2');
     const p = await u.api.post('/products', { name: 'Vaso' }).expect(201);

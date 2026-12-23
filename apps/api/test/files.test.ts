@@ -149,4 +149,11 @@ describe('file folders', () => {
     expect(exists('Antigo 3D', 'Produtos', 'VASO-01 - Vaso', 'vaso.stl')).toBe(true);
     expect(exists(u.organizationId)).toBe(false);
   });
+
+  it('keeps accents in uploaded file names', async () => {
+    const u = await registerUser('Acento');
+    const id = await upload(u, 'product_image', 'Organizadores em Três Cores.png', PNG);
+    const res = await u.api.get(`/files/${id}/url`).expect(200);
+    expect(res.body.file.originalName).toBe('Organizadores em Três Cores.png');
+  });
 });

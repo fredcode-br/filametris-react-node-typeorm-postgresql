@@ -74,10 +74,16 @@ export async function productFolder(ctx: RequestContext, product: Product): Prom
 
 /** Moves `file` into `dir` keeping (or setting) its file name; avoids name clashes. */
 async function relocate(ctx: RequestContext, file: StoredFile, dir: string, fileName: string) {
-  if (path.posix.dirname(file.storageKey) === dir) return;
-  const repo = ctx.manager.getRepository(StoredFile);
   const ext = path.extname(fileName);
   const base = fileName.slice(0, fileName.length - ext.length);
+  const current = path.posix.basename(file.storageKey);
+  const sameName =
+    current === fileName ||
+    (current.startsWith(`${base} (`) &&
+      current.endsWith(`)${ext}`) &&
+      /^\d+$/.test(current.slice(base.length + 2, current.length - ext.length - 1)));
+  if (path.posix.dirname(file.storageKey) === dir && sameName) return;
+  const repo = ctx.manager.getRepository(StoredFile);
   let key = '';
   for (let n = 1; n < 1000; n++) {
     key = `${dir}/${n === 1 ? fileName : `${base} (${n})${ext}`}`;

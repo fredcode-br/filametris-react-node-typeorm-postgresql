@@ -53,6 +53,7 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 - Mudar o código de uma categoria ou cor não altera SKUs já gerados.
 - Sem categoria ou cor, o SKU continua opcional e digitado à mão.
 - Se o SKU calculado já existir (por exemplo, digitado à mão antes), o próximo número livre é usado.
+- SKUs digitados antes no mesmo formato são aproveitados: a migração `AdoptExistingSkus` dá à categoria o prefixo usado nos seus produtos (se estiver livre), guarda o número e escolhe a cor pelo sufixo; a sequência continua depois do maior número. Ao escolher a cor de um produto com SKU digitado nesse formato e com o código da categoria, o número é mantido.
 
 ## Pastas de arquivos
 
