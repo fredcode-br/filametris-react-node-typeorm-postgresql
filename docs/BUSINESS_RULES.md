@@ -63,6 +63,7 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 - Um envio fica em `<Empresa>/_Envios` até ser usado por um cadastro. Arquivo removido de um cadastro, ou de um produto excluído, vai para `<Empresa>/Lixeira` e nunca é apagado automaticamente.
 - Produto duplicado recebe cópias dos arquivos, na pasta dele.
 - Nomes repetidos na mesma pasta recebem " (2)", " (3)"…
+- O sistema só move os arquivos que ele mesmo cadastrou. Outras pastas e arquivos colocados ali (por exemplo, `<Empresa>/Backups`) nunca são alterados. Se a empresa for renomeada, os arquivos do sistema vão para a pasta com o novo nome, e o resto fica onde está.
 
 ## Projetos
 

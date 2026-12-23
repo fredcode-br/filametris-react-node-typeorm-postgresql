@@ -81,6 +81,21 @@ No Docker, a pasta é `FILES_DIR` no `.env` (padrão `./arquivos`; pode ser abso
 
 Se a porta 5433 também estiver ocupada, defina outra em `POSTGRES_PORT` no `.env` e ajuste `DATABASE_URL`.
 
+## Backup (Windows)
+
+Os scripts em `scripts/` fazem backup do banco do Docker Compose em uma pasta (que pode ser sincronizada pelo Google Drive ou OneDrive):
+
+```powershell
+# backup agora (mantém os 30 mais novos)
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -BackupDir "D:\Filametris\Arquivos\Empresa\Backups"
+# agenda um backup diário (12:30; se o PC estiver desligado, roda assim que ligar)
+powershell -ExecutionPolicy Bypass -File scripts\install-backup-task.ps1 -BackupDir "D:\Filametris\Arquivos\Empresa\Backups"
+# restaura um backup (guarda antes uma cópia dos dados atuais)
+powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -DumpFile "D:\...\filametris-2026-12-23_1230.dump"
+```
+
+Os arquivos enviados (imagens, STL, comprovantes) já ficam na pasta `FILES_DIR`; copie ou sincronize essa pasta também. Cada execução é registrada em `backup.log`, na pasta dos backups.
+
 ## Configuração
 
 Todas as variáveis estão documentadas em [`.env.example`](.env.example) e são validadas na inicialização (`apps/api/src/config/env.ts`). Em produção, defina um `JWT_ACCESS_SECRET` longo e aleatório, `COOKIE_SECURE=true` e `CORS_ORIGINS` com o domínio do front-end.
