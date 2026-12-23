@@ -213,6 +213,7 @@ function ImagesCard({ product }: { product: Product }) {
           fileId={main ?? ids[0]}
           alt={product.name}
           className="aspect-square w-full rounded-lg"
+          size="full"
         />
         {images.length > 0 && (
           <div className="grid grid-cols-5 gap-2">

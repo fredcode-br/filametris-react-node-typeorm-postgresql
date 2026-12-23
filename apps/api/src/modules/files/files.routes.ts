@@ -10,6 +10,7 @@ import { storage } from './storage.js';
 const upload = multer({ dest: tmpdir(), limits: { fileSize: FILE_LIMITS.product_file, files: 1 } });
 
 export const filesRouter = Router();
+const sizeQuery = z.object({ size: z.enum(['full', 'thumb']).default('full') });
 const tag = 'Arquivos';
 
 route(filesRouter, {
@@ -28,9 +29,24 @@ route(filesRouter, {
   method: 'get',
   path: '/files/:id/url',
   tag,
-  summary: 'URL temporária para visualizar ou baixar o arquivo',
+  summary: 'URL temporária para visualizar ou baixar o arquivo (size=thumb: miniatura da imagem)',
   params: idParamsSchema,
-  handler: ({ ctx, params }) => service.fileUrl(ctx, params.id),
+  query: sizeQuery,
+  handler: ({ ctx, params, query }) => service.fileUrl(ctx, params.id, query.size),
+});
+
+route(filesRouter, {
+  method: 'get',
+  path: '/files/urls',
+  tag,
+  summary: 'URLs de vários arquivos de uma vez (ids separados por vírgula)',
+  query: sizeQuery.extend({
+    ids: z
+      .string()
+      .transform((v) => v.split(',').filter(Boolean))
+      .pipe(z.array(z.uuid()).min(1).max(200)),
+  }),
+  handler: ({ ctx, query }) => service.fileUrls(ctx, query.ids, query.size),
 });
 
 route(filesRouter, {
@@ -43,14 +59,21 @@ route(filesRouter, {
   params: idParamsSchema,
   query: z.object({ token: z.string().min(10) }),
   handler: async ({ res, params, query }) => {
-    const file = await service.fileFromToken(params.id, query.token);
-    const stream = await storage().read(file.storageKey);
-    res.setHeader('Content-Type', file.mimeType);
+    const { file, thumb } = await service.fileFromToken(params.id, query.token);
+    const key = thumb
+      ? ((await service.ensureThumbnail(file)) ?? file.storageKey)
+      : file.storageKey;
+    const stream = await storage().read(key);
+    res.setHeader('Content-Type', key === file.storageKey ? file.mimeType : 'image/webp');
     res.setHeader(
       'Content-Disposition',
       `inline; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
     );
-    res.setHeader('Cache-Control', 'private, max-age=60');
+    // A stored file never changes; image links stay the same for the day, so cache them.
+    res.setHeader(
+      'Cache-Control',
+      file.mimeType.startsWith('image/') ? 'private, max-age=86400' : 'private, max-age=60',
+    );
     res.setHeader('X-Content-Type-Options', 'nosniff');
     stream.pipe(res);
   },

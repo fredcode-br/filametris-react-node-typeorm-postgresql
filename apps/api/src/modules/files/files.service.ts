@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   ALLOWED_MIME_TYPES,
@@ -9,10 +10,13 @@ import {
   PRODUCT_FILE_FORMATS,
 } from '@filametris/shared';
 import jwt from 'jsonwebtoken';
+import sharp from 'sharp';
+import { In } from 'typeorm';
 import { env } from '../../config/env.js';
 import { dataSource } from '../../database/data-source.js';
 import type { RequestContext } from '../../lib/context.js';
 import { AppError, badRequest, notFound } from '../../lib/errors.js';
+import { logger } from '../../lib/logger.js';
 import { safeName, uploadFolder } from './file-folders.js';
 import { StoredFile } from './stored-file.entity.js';
 import { storage } from './storage.js';
@@ -104,6 +108,7 @@ export async function uploadFile(
         uploadedBy: ctx.userId,
       }),
     );
+    if (purpose === 'product_image') void ensureThumbnail(saved);
     return serializeFile(saved);
   } finally {
     await rm(file.path, { force: true });
@@ -137,38 +142,123 @@ export async function getOwnedFile(
   return file;
 }
 
-/** Signed URL valid for FILE_URL_TTL_SECONDS. */
-export async function fileUrl(ctx: RequestContext, id: string) {
-  const file = await getOwnedFile(ctx, id);
+export type FileSize = 'full' | 'thumb';
+const THUMB_PX = 480;
+const DAY = 86_400;
+
+/** Small WebP copy of an image, regenerated whenever missing (cache, safe to delete). */
+export function thumbnailKey(file: Pick<StoredFile, 'id'>) {
+  return `.cache/miniaturas/${file.id}-${THUMB_PX}.webp`;
+}
+
+const pendingThumbs = new Map<string, Promise<string | null>>();
+
+/** Creates the thumbnail of an image if needed; null when it is not an image or fails. */
+export function ensureThumbnail(file: StoredFile): Promise<string | null> {
+  if (!file.mimeType.startsWith('image/')) return Promise.resolve(null);
+  const key = thumbnailKey(file);
+  let pending = pendingThumbs.get(key);
+  if (!pending) {
+    pending = (async () => {
+      if (await storage().exists(key)) return key;
+      const tmp = path.join(tmpdir(), `thumb-${randomUUID()}.webp`);
+      try {
+        const chunks: Buffer[] = [];
+        for await (const c of await storage().read(file.storageKey)) chunks.push(c as Buffer);
+        await sharp(Buffer.concat(chunks))
+          .rotate()
+          .resize(THUMB_PX, THUMB_PX, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 78 })
+          .toFile(tmp);
+        await storage().put(key, tmp, 'image/webp');
+        return key;
+      } catch (err) {
+        logger.warn({ err, fileId: file.id }, 'Não foi possível gerar a miniatura.');
+        return null;
+      } finally {
+        await rm(tmp, { force: true });
+      }
+    })().finally(() => pendingThumbs.delete(key));
+    pendingThumbs.set(key, pending);
+  }
+  return pending;
+}
+
+/** Creates missing thumbnails of every product image (startup; one at a time). */
+export async function warmThumbnails(): Promise<number> {
+  const images = await dataSource
+    .getRepository(StoredFile)
+    .find({ where: { purpose: 'product_image' }, order: { createdAt: 'DESC' } });
+  let made = 0;
+  for (const f of images) {
+    if (await storage().exists(thumbnailKey(f))) continue;
+    if (await ensureThumbnail(f)) made++;
+  }
+  return made;
+}
+
+/**
+ * Link to a file. Images get a link that stays the same for the whole day, so the browser can
+ * keep them in its cache; other files get a link valid for FILE_URL_TTL_SECONDS.
+ */
+async function urlFor(file: StoredFile, size: FileSize) {
+  const image = file.mimeType.startsWith('image/');
+  const thumb = image && size === 'thumb' && (await ensureThumbnail(file)) !== null;
+  const now = Math.floor(Date.now() / 1000);
   const ttl = env.FILE_URL_TTL_SECONDS;
-  const signed = await storage().signedUrl(file.storageKey, file.originalName, ttl);
-  const url =
-    signed ??
-    `${env.API_PUBLIC_URL}/api/v1/files/${file.id}/raw?token=${jwt.sign(
-      { fid: file.id, org: file.organizationId },
-      env.JWT_ACCESS_SECRET,
-      { expiresIn: ttl, audience: 'filametris-file' },
-    )}`;
+  const iat = image ? now - (now % DAY) : now;
+  const exp = image ? iat + 2 * DAY : now + ttl;
+  if (!thumb) {
+    const signed = await storage().signedUrl(file.storageKey, file.originalName, exp - now);
+    if (signed) return { url: signed, expiresAt: new Date(exp * 1000).toISOString() };
+  } else {
+    const signed = await storage().signedUrl(thumbnailKey(file), 'miniatura.webp', exp - now);
+    if (signed) return { url: signed, expiresAt: new Date(exp * 1000).toISOString() };
+  }
+  const token = jwt.sign(
+    { fid: file.id, org: file.organizationId, ...(thumb ? { v: 'thumb' } : {}), iat, exp },
+    env.JWT_ACCESS_SECRET,
+    { audience: 'filametris-file' },
+  );
   return {
-    url,
-    expiresAt: new Date(Date.now() + ttl * 1000).toISOString(),
-    file: serializeFile(file),
+    url: `${env.API_PUBLIC_URL}/api/v1/files/${file.id}/raw?token=${token}`,
+    expiresAt: new Date(exp * 1000).toISOString(),
   };
 }
 
+export async function fileUrl(ctx: RequestContext, id: string, size: FileSize = 'full') {
+  const file = await getOwnedFile(ctx, id);
+  return { ...(await urlFor(file, size)), file: serializeFile(file) };
+}
+
+/** Links for many files at once (lists of product images: one request instead of one per image). */
+export async function fileUrls(ctx: RequestContext, ids: string[], size: FileSize) {
+  const files = await ctx.manager
+    .getRepository(StoredFile)
+    .find({ where: { id: In([...new Set(ids)]), organizationId: ctx.organizationId } });
+  const entries = await Promise.all(
+    files.map(async (f) => [f.id, (await urlFor(f, size)).url] as const),
+  );
+  return { data: Object.fromEntries(entries) as Record<string, string> };
+}
+
 /** Resolves a raw-download token (local storage driver). */
-export async function fileFromToken(id: string, token: string): Promise<StoredFile> {
+export async function fileFromToken(
+  id: string,
+  token: string,
+): Promise<{ file: StoredFile; thumb: boolean }> {
   try {
     const claims = jwt.verify(token, env.JWT_ACCESS_SECRET, { audience: 'filametris-file' }) as {
       fid: string;
       org: string;
+      v?: string;
     };
     if (claims.fid !== id) throw new Error('mismatch');
     const file = await dataSource
       .getRepository(StoredFile)
       .findOne({ where: { id, organizationId: claims.org } });
     if (!file) throw new Error('not found');
-    return file;
+    return { file, thumb: claims.v === 'thumb' };
   } catch {
     throw notFound('Link expirado ou inválido.');
   }

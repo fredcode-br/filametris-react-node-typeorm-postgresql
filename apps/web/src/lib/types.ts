@@ -456,3 +456,14 @@ export interface DashboardData {
     }[];
   };
 }
+
+export interface ProjectFile {
+  id: string;
+  name: string;
+  description: string | null;
+  format: string;
+  fileId: string | null;
+  file: StoredFileRef | null;
+  externalUrl: string | null;
+  createdAt: string;
+}

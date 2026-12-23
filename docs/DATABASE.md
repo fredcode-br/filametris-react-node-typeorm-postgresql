@@ -21,7 +21,7 @@ pnpm --filter @filametris/api db:generate NomeDaMudanca   # gera SQL a partir da
 pnpm db:seed                       # dados demonstrativos (fictícios)
 ```
 
-## Entidades (37)
+## Entidades (38)
 
 ### Identidade, acesso e auditoria
 
@@ -81,6 +81,7 @@ pnpm db:seed                       # dados demonstrativos (fictícios)
 | `product_images`     | product_id, file_id, position                                                                                                                                                                                                         | Imagens adicionais                                                                                                             |
 | `product_components` | product_id, name, quantity, component_product_id, notes, position                                                                                                                                                                     | Composição de kits                                                                                                             |
 | `product_files`      | product_id, name, version, description, format, kind, file_id, external_url                                                                                                                                                           | Exige arquivo ou link                                                                                                          |
+| `project_files`      | project_id, name, description, format, file_id, external_url                                                                                                                                                                          | Arquivos de impressão do projeto (envio ou link)                                                                               |
 
 ### Projetos
 

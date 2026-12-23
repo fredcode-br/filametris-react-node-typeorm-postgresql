@@ -18,6 +18,7 @@ import { ProductCategory } from '../modules/products/product-category.entity.js'
 import { ProductColor } from '../modules/products/product-color.entity.js';
 import { ProductComponent } from '../modules/products/product-component.entity.js';
 import { ProductFile } from '../modules/products/product-file.entity.js';
+import { ProjectFile } from '../modules/projects/project-file.entity.js';
 import { ProductImage } from '../modules/products/product-image.entity.js';
 import { Product } from '../modules/products/product.entity.js';
 import { RetiredSku } from '../modules/products/retired-sku.entity.js';
@@ -67,6 +68,7 @@ export const entities = [
   ProductImage,
   ProductComponent,
   ProductFile,
+  ProjectFile,
   Project,
   ProjectPrint,
   ProjectLabor,

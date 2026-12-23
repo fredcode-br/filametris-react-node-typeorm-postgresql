@@ -37,6 +37,7 @@ import {
 import { Input, NativeSelect } from '@/components/ui/input';
 import { TBody, TD, TH, THead, TR, Table } from '@/components/ui/misc';
 import { EvaluationCards } from '@/features/projects/evaluation';
+import { ProjectFilesCard } from '@/features/projects/project-files-card';
 import { useReferenceData } from '@/features/projects/reference-data';
 import { errorMessage, http } from '@/lib/api';
 import {
@@ -275,6 +276,9 @@ export default function ProjectDetailPage() {
           }
         />
       )}
+      <div className="mt-6">
+        <ProjectFilesCard projectId={p.id} hasProduct={!!p.productId} />
+      </div>
       {p.notes && (
         <Card className="mt-6">
           <CardHeader>

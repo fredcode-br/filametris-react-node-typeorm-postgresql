@@ -4,7 +4,8 @@
  *
  *   <Empresa>/Produtos/<SKU - Nome do produto>/arquivo-base.stl
  *   <Empresa>/Produtos/<SKU - Nome do produto>/Imagens/foto.png
- *   <Empresa>/Produtos/<SKU - Nome do produto>/Projetos/placa.3mf
+ *   <Empresa>/Produtos/<SKU - Nome do produto>/Projetos/placa.3mf   (also files of its projects)
+ *   <Empresa>/Projetos/<Nome do projeto>/placa.3mf                  project without product
  *   <Empresa>/Despesas/<AAAA-MM>/<AAAA-MM-DD> <descrição>.pdf
  *   <Empresa>/Lixeira/<arquivo>              files no longer used by any record
  *
@@ -21,6 +22,8 @@ import { Organization } from '../organizations/organization.entity.js';
 import { ProductFile } from '../products/product-file.entity.js';
 import { ProductImage } from '../products/product-image.entity.js';
 import { Product } from '../products/product.entity.js';
+import { ProjectFile } from '../projects/project-file.entity.js';
+import { Project } from '../projects/project.entity.js';
 import { StoredFile } from './stored-file.entity.js';
 import { storage } from './storage.js';
 
@@ -138,6 +141,52 @@ export async function syncProductFiles(ctx: RequestContext, productId: string) {
     const dir = pf.kind === 'project' ? `${root}/Projetos` : root;
     await safely(f.originalName, () => relocate(ctx, f, dir, safeFileName(f.originalName)));
   }
+  // Print files attached to the product's projects also go to Projetos.
+  const projectFiles = await ctx
+    .repo(ProjectFile)
+    .qb('pf')
+    .innerJoin(Project, 'p', 'p.id = pf.projectId')
+    .leftJoinAndSelect('pf.file', 'file')
+    .andWhere('p.productId = :productId', { productId })
+    .andWhere('pf.fileId IS NOT NULL')
+    .getMany();
+  for (const pf of projectFiles) {
+    const f = pf.file!;
+    await safely(f.originalName, () =>
+      relocate(ctx, f, `${root}/Projetos`, safeFileName(f.originalName)),
+    );
+  }
+}
+
+/** "<Nome do projeto>"; a short id is added if an older project has the same name. */
+async function projectFolder(ctx: RequestContext, project: Project): Promise<string> {
+  const name = safeName(project.name, 80, 'Projeto');
+  const older = await ctx.repo(Project).find({
+    where: { id: Not(project.id) },
+    select: { id: true, name: true, createdAt: true },
+  });
+  const clash = older.some(
+    (o) =>
+      safeName(o.name, 80, 'Projeto').toLowerCase() === name.toLowerCase() &&
+      o.createdAt < project.createdAt,
+  );
+  return clash ? `${name} (${project.id.slice(0, 8)})` : name;
+}
+
+/** Project print files: in the product folder (Projetos) or <Empresa>/Projetos/<Nome>. */
+export async function syncProjectFiles(ctx: RequestContext, projectId: string) {
+  const project = await ctx.repo(Project).findById(projectId);
+  if (!project) return;
+  if (project.productId) return syncProductFiles(ctx, project.productId);
+  const files = await ctx
+    .repo(ProjectFile)
+    .find({ where: { projectId, fileId: Not(IsNull()) }, relations: { file: true } });
+  if (!files.length) return;
+  const dir = `${await organizationFolder(ctx)}/Projetos/${await projectFolder(ctx, project)}`;
+  for (const pf of files) {
+    const f = pf.file!;
+    await safely(f.originalName, () => relocate(ctx, f, dir, safeFileName(f.originalName)));
+  }
 }
 
 /** Receipt of an expense: Despesas/<AAAA-MM>/<AAAA-MM-DD> <descrição>.<ext> */
@@ -160,6 +209,8 @@ export async function moveUnusedToTrash(ctx: RequestContext, fileIds: (string | 
   for (const r of await m.getRepository(ProductImage).find({ where: { fileId: In(ids) } }))
     used.add(r.fileId);
   for (const r of await m.getRepository(ProductFile).find({ where: { fileId: In(ids) } }))
+    used.add(r.fileId!);
+  for (const r of await m.getRepository(ProjectFile).find({ where: { fileId: In(ids) } }))
     used.add(r.fileId!);
   for (const r of await m.getRepository(Product).find({ where: { mainImageFileId: In(ids) } }))
     used.add(r.mainImageFileId!);
@@ -191,14 +242,24 @@ export async function organizeAllFiles(makeCtx: (organizationId: string) => Requ
       `SELECT DISTINCT p.id FROM products p
        LEFT JOIN product_images i ON i.product_id = p.id
        LEFT JOIN product_files f ON f.product_id = p.id AND f.file_id IS NOT NULL
+       LEFT JOIN projects pr ON pr.product_id = p.id
+       LEFT JOIN project_files pf ON pf.project_id = pr.id AND pf.file_id IS NOT NULL
        WHERE p.organization_id = $1
-         AND (p.main_image_file_id IS NOT NULL OR i.id IS NOT NULL OR f.id IS NOT NULL)`,
+         AND (p.main_image_file_id IS NOT NULL OR i.id IS NOT NULL OR f.id IS NOT NULL
+              OR pf.id IS NOT NULL)`,
       [org.id],
     );
     for (const row of withFiles as { id: string }[]) {
       await syncProductFiles(ctx, row.id);
       products++;
     }
+    const loose = await dataSource.query(
+      `SELECT DISTINCT pr.id FROM projects pr
+       JOIN project_files pf ON pf.project_id = pr.id AND pf.file_id IS NOT NULL
+       WHERE pr.organization_id = $1 AND pr.product_id IS NULL`,
+      [org.id],
+    );
+    for (const row of loose as { id: string }[]) await syncProjectFiles(ctx, row.id);
     const expenses = await ctx
       .repo(Expense)
       .find({ where: { receiptFileId: Not(IsNull()) }, select: { id: true }, withDeleted: true });

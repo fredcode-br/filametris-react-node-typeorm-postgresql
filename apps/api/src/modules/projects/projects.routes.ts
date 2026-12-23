@@ -1,6 +1,7 @@
 import {
   idParamsSchema,
   priceSimulationSchema,
+  projectFileSchema,
   projectListQuerySchema,
   projectSchema,
 } from '@filametris/shared';
@@ -137,4 +138,41 @@ route(projectsRouter, {
   params: idParamsSchema,
   body: priceSimulationSchema,
   handler: ({ ctx, params, body }) => service.simulate(ctx, params.id, body),
+});
+
+const fileParams = z.object({ id: z.uuid(), fileId: z.uuid() });
+route(projectsRouter, {
+  method: 'get',
+  path: '/projects/:id/files',
+  tag,
+  summary: 'Arquivos de impressão do projeto',
+  params: idParamsSchema,
+  handler: ({ ctx, params }) => service.listFiles(ctx, params.id),
+});
+route(projectsRouter, {
+  method: 'post',
+  path: '/projects/:id/files',
+  tag,
+  summary: 'Vincular arquivo de impressão (STL, 3MF, G-code…) ao projeto',
+  status: 201,
+  params: idParamsSchema,
+  body: projectFileSchema,
+  handler: ({ ctx, params, body }) => service.addFile(ctx, params.id, body),
+});
+route(projectsRouter, {
+  method: 'put',
+  path: '/projects/:id/files/:fileId',
+  tag,
+  summary: 'Editar arquivo de impressão do projeto',
+  params: fileParams,
+  body: projectFileSchema,
+  handler: ({ ctx, params, body }) => service.updateFile(ctx, params.id, params.fileId, body),
+});
+route(projectsRouter, {
+  method: 'delete',
+  path: '/projects/:id/files/:fileId',
+  tag,
+  summary: 'Remover arquivo de impressão do projeto',
+  params: fileParams,
+  handler: ({ ctx, params }) => service.removeFile(ctx, params.id, params.fileId),
 });

@@ -4,6 +4,7 @@ import { createApp } from './app.js';
 import { RequestContext } from './lib/context.js';
 import { logger } from './lib/logger.js';
 import { organizeAllFiles } from './modules/files/file-folders.js';
+import { warmThumbnails } from './modules/files/files.service.js';
 
 const SYSTEM_USER = '00000000-0000-0000-0000-000000000000';
 
@@ -21,8 +22,11 @@ async function main() {
         dataSource.manager,
       ),
   )
-    .then((r) => {
+    .then(async (r) => {
       if (r.products || r.receipts) logger.info(r, 'Arquivos organizados em pastas');
+      // Thumbnails of existing product images, so lists open fast.
+      const made = await warmThumbnails();
+      if (made) logger.info({ made }, 'Miniaturas de imagens prontas');
     })
     .catch((err) => logger.error({ err }, 'Falha ao organizar arquivos'));
   const app = createApp();

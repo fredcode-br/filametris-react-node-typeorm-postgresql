@@ -29,6 +29,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - SKUs já digitados no formato `CCC0000CCC` são aproveitados (código da categoria, número e cor), sem mudar o SKU.
 - SKU obrigatório e sem repetição: categoria e cor são obrigatórias no produto e o SKU é sempre gerado. SKUs de produtos excluídos ou substituídos ficam reservados (`retired_skus`), e a unicidade inclui produtos arquivados (migração `ProductSkuUnique`). A lista de produtos avisa e filtra os que ainda estão sem SKU.
 - Configurações › Categorias e cores: seções e subcategorias podem ser recolhidas e expandidas (a escolha fica salva no navegador).
+- Arquivos de impressão nos projetos (STL, 3MF, OBJ, G-code, STEP, por envio de vários de uma vez ou por link), guardados na pasta `Projetos` do produto (migração `ProjectFiles`).
+- Imagens de produto mais rápidas: miniaturas WebP geradas pela API, links que o navegador mantém em cache durante o dia e uma única requisição para as imagens de uma lista.
 - Scripts de backup para Windows (`scripts/backup.ps1`, `restore.ps1` e `install-backup-task.ps1`): backup diário do banco em uma pasta, mantendo os 30 mais novos.
 
 ### Corrigido
