@@ -33,6 +33,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Imagens de produto mais rápidas: miniaturas WebP geradas pela API, links que o navegador mantém em cache durante o dia e uma única requisição para as imagens de uma lista.
 - Atalho na área de trabalho do Windows (`scripts/criar-atalho.ps1` e `scripts/iniciar.ps1`): inicia o Docker e o Filametris e abre o navegador.
 - Scripts de backup para Windows (`scripts/backup.ps1`, `restore.ps1` e `install-backup-task.ps1`): backup diário do banco em uma pasta, mantendo os 30 mais novos.
+- Publicação em um único contêiner (`Dockerfile` da raiz): a API também serve o front-end (`WEB_DIST_DIR`). Guia para o Railway em `docs/DEPLOY.md`. Novas variáveis `ALLOW_REGISTRATION` (fecha o cadastro público) e `CLIENT_IP_HEADER`.
 
 ### Corrigido
 

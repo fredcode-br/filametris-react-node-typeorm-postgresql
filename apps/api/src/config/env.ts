@@ -11,6 +11,10 @@ const envSchema = z.object({
   API_PUBLIC_URL: z.url().default('http://localhost:3333'),
   WEB_URL: z.url().default('http://localhost:5173'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
+  /** Built web app served by the API itself (single-container deploy). Empty = API only. */
+  WEB_DIST_DIR: z.string().optional(),
+  /** Header with the client address set by the hosting edge (Railway: x-real-ip). */
+  CLIENT_IP_HEADER: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
   DATABASE_URL: z
@@ -21,6 +25,8 @@ const envSchema = z.object({
   DATABASE_LOGGING: bool.default(false),
   DATABASE_RUN_MIGRATIONS: bool.default(false),
 
+  /** false closes the public sign-up (existing accounts keep working). */
+  ALLOW_REGISTRATION: bool.default(true),
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET precisa ter pelo menos 32 caracteres'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).default(30),

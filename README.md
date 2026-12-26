@@ -164,5 +164,6 @@ Detalhes em [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) e próximas versões em
 - [Regras de negócio](docs/BUSINESS_RULES.md)
 - [Cálculos](docs/CALCULATIONS.md)
 - [API](docs/API.md)
+- [Publicação no Railway](docs/DEPLOY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Changelog](CHANGELOG.md)

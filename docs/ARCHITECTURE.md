@@ -72,7 +72,7 @@ SPA com páginas em `src/pages/<módulo>` e lógica compartilhada de projetos em
 - Cálculo em tempo real no editor de projetos e na calculadora: `GET /projects/reference-data` + `evaluateProject` do motor, o mesmo que a API usa ao salvar.
 - Cliente HTTP (`src/lib/api.ts`) com token de acesso **em memória**, renovação automática pelo cookie httpOnly (uma única renovação simultânea) e nova tentativa após 401.
 - Gráficos com Recharts (paleta categórica validada para daltonismo, legenda e visão em tabela em cada gráfico); ícones Lucide; formatação com `Intl` em pt-BR.
-- Em produção, `apps/web/Dockerfile` gera os arquivos estáticos e os serve com nginx, que encaminha `/api` para a API (mesma origem, sem CORS).
+- Em produção, `apps/web/Dockerfile` gera os arquivos estáticos e os serve com nginx, que encaminha `/api` para a API (mesma origem, sem CORS). Para hospedagem em um único contêiner, o `Dockerfile` da raiz faz a própria API servir esses arquivos (`WEB_DIST_DIR`, `lib/web-app.ts`); veja [DEPLOY.md](DEPLOY.md).
 
 ## Decisões técnicas registradas
 
