@@ -87,11 +87,11 @@ export function ColorsManager() {
       ) : rows.length === 0 ? (
         <EmptyState title="Nenhuma cor" />
       ) : (
-        <ul className="grid divide-y rounded-lg border sm:grid-cols-2 sm:divide-y-0">
+        <ul className="grid divide-y rounded-lg border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-1 xl:grid-cols-2">
           {rows.map((c) => (
             <li key={c.id} className="flex items-center gap-2 border-b px-3 py-2 text-sm">
               <ColorSwatch color={c} />
-              <span className="font-medium">{c.name}</span>
+              <span className="min-w-0 font-medium break-words">{c.name}</span>
               <Badge variant="outline" className="font-mono">
                 {c.code}
               </Badge>

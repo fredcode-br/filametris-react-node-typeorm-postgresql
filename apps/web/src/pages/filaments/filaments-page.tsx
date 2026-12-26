@@ -129,7 +129,7 @@ export default function FilamentsPage() {
               }
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Filamento</TH>
@@ -155,11 +155,13 @@ export default function FilamentsPage() {
                         {[f.manufacturer, f.colorName].filter(Boolean).join(' · ')}
                       </p>
                     </TD>
-                    <TD>
+                    <TD label="Material">
                       <Badge variant="secondary">{f.material?.name}</Badge>
                     </TD>
-                    <TD className="tabular text-right">{formatMoney(f.spoolPrice)}</TD>
-                    <TD className="tabular text-right">
+                    <TD label="Preço do rolo" className="tabular text-right">
+                      {formatMoney(f.spoolPrice)}
+                    </TD>
+                    <TD label="Preço/kg" className="tabular text-right">
                       {formatMoney(f.derived.pricePerKg)}
                       {f.derived.priceSource !== 'spool' && (
                         <p className="text-xs text-muted-foreground">
@@ -167,7 +169,7 @@ export default function FilamentsPage() {
                         </p>
                       )}
                     </TD>
-                    <TD className="tabular text-right font-medium">
+                    <TD label="Preço/g" className="tabular text-right font-medium">
                       {formatUnitCost(f.derived.pricePerGram)}
                     </TD>
                     <TD className="text-right">

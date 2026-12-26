@@ -126,7 +126,7 @@ export default function PrintersPage() {
               }
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Impressora</TH>
@@ -153,22 +153,22 @@ export default function PrintersPage() {
                         {[p.manufacturer, p.model].filter(Boolean).join(' · ')}
                       </p>
                     </TD>
-                    <TD>
+                    <TD label="Status">
                       <StatusBadge map={PRINTER_STATUS} value={p.status} />
                     </TD>
-                    <TD className="tabular text-right">
+                    <TD label="Consumo" className="tabular text-right">
                       {formatNumber(p.derived.powerWatts, 0)} W
                     </TD>
-                    <TD className="tabular text-right">
+                    <TD label="Depreciação/h" className="tabular text-right">
                       {formatUnitCost(p.derived.depreciationPerHour)}
                     </TD>
-                    <TD className="tabular text-right">
+                    <TD label="Manutenção/h" className="tabular text-right">
                       {formatUnitCost(p.derived.maintenancePerHour)}
                     </TD>
-                    <TD className="tabular text-right">
+                    <TD label="Energia/h" className="tabular text-right">
                       {formatUnitCost(p.derived.energyPerHour)}
                     </TD>
-                    <TD className="tabular text-right font-medium">
+                    <TD label="Custo/h" className="tabular text-right font-medium">
                       {formatUnitCost(p.derived.operationalCostPerHour)}
                     </TD>
                     <TD className="text-right">

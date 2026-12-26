@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input, NativeSelect, Textarea } from '@/components/ui/input';
 import { CostSummary, PricingTable } from '@/features/projects/evaluation';
 import { useReferenceData } from '@/features/projects/reference-data';
+import { ResultBar } from '@/features/projects/result-bar';
 import { useLiveEvaluation } from '@/features/projects/use-live-evaluation';
 import { http } from '@/lib/api';
 import {
@@ -196,7 +197,7 @@ function ProjectEditor({
           />
         }
         title={project ? 'Editar projeto' : 'Novo projeto'}
-        description="O cálculo ao lado é atualizado enquanto você preenche."
+        description="O cálculo é atualizado enquanto você preenche."
       />
       <form
         onSubmit={onSubmit}
@@ -349,7 +350,14 @@ function ProjectEditor({
             </CardContent>
           </Card>
         </div>
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <ResultBar
+          targetId="resultado"
+          evaluation={live.state === 'ok' ? live.evaluation : null}
+          primaryProfileId={
+            (values.primaryProfileId as string | undefined) || refs.defaults.directProfileId
+          }
+        />
+        <aside id="resultado" className="scroll-mt-16 lg:sticky lg:top-20 lg:self-start">
           <Card>
             <CardHeader>
               <CardTitle>Resultado</CardTitle>
@@ -431,12 +439,12 @@ function Line({
   className?: string;
 }) {
   return (
-    <div className="relative rounded-lg border p-3 pr-10">
-      <div className={cn('grid gap-2', className)}>{children}</div>
+    <div className="relative rounded-lg border p-3 max-sm:[&>div>label:first-child]:pr-10 sm:pr-10 sm:pointer-coarse:pr-12">
+      <div className={cn('grid grid-cols-2 gap-2', className)}>{children}</div>
       <Button
         variant="ghost"
         size="icon-sm"
-        className="absolute top-2 right-1.5"
+        className="absolute top-2 right-1.5 pointer-coarse:right-1"
         onClick={onRemove}
         aria-label="Remover linha"
       >
@@ -449,14 +457,22 @@ function Line({
 function Mini({
   label,
   error,
+  wide,
   children,
 }: {
   label: string;
   error?: string;
+  /** Takes the whole line on phones, where the other fields go two by two. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <label className="grid gap-1 text-xs font-medium text-muted-foreground">
+    <label
+      className={cn(
+        'grid content-start gap-1 text-xs font-medium text-muted-foreground',
+        wide && 'max-sm:col-span-2',
+      )}
+    >
       {label}
       {children}
       {error && <span className="font-normal text-destructive">{error}</span>}
@@ -497,7 +513,7 @@ function PrintsSection({ form, refs }: { form: Form; refs: ReferenceDataResponse
             onRemove={() => arr.remove(i)}
             className="sm:grid-cols-2 2xl:grid-cols-[1.4fr_1.4fr_1fr_1fr_0.7fr]"
           >
-            <Mini label="Impressora" error={fieldError(form, `prints.${i}.printerId`)}>
+            <Mini wide label="Impressora" error={fieldError(form, `prints.${i}.printerId`)}>
               <NativeSelect {...reg(`prints.${i}.printerId`)}>
                 <option value="">{isManual ? 'Valores manuais' : 'Selecione…'}</option>
                 {optionsFor(
@@ -511,7 +527,7 @@ function PrintsSection({ form, refs }: { form: Form; refs: ReferenceDataResponse
                 ))}
               </NativeSelect>
             </Mini>
-            <Mini label="Filamento" error={fieldError(form, `prints.${i}.filamentId`)}>
+            <Mini wide label="Filamento" error={fieldError(form, `prints.${i}.filamentId`)}>
               <NativeSelect {...reg(`prints.${i}.filamentId`)}>
                 <option value="">{isManual ? 'Preço manual' : 'Selecione…'}</option>
                 {optionsFor(
@@ -540,10 +556,10 @@ function PrintsSection({ form, refs }: { form: Form; refs: ReferenceDataResponse
             <Mini label="Ciclos" error={fieldError(form, `prints.${i}.cycles`)}>
               <Input inputMode="numeric" {...reg(`prints.${i}.cycles`)} />
             </Mini>
-            <div className="sm:col-span-2 2xl:col-span-5">
+            <div className="col-span-2 2xl:col-span-5">
               <button
                 type="button"
-                className="text-xs text-primary hover:underline"
+                className="text-left text-xs text-primary hover:underline"
                 onClick={() => setManual((m) => ({ ...m, [f.id]: !isManual }))}
               >
                 {isManual
@@ -602,7 +618,7 @@ function ScopeSelect({
   scopes?: readonly string[];
 }) {
   return (
-    <NativeSelect {...form.register(name as never)}>
+    <NativeSelect className="max-sm:px-2" {...form.register(name as never)}>
       {scopes.map((s) => (
         <option key={s} value={s}>
           {SCOPE_LABELS[s]}
@@ -623,7 +639,7 @@ function LaborSection({ form }: { form: Form }) {
     >
       {arr.fields.map((f, i) => (
         <Line key={f.id} onRemove={() => arr.remove(i)} className="sm:grid-cols-2 xl:grid-cols-4">
-          <Mini label="Etapa">
+          <Mini wide label="Etapa">
             <NativeSelect {...form.register(`labor.${i}.kind`)}>
               {LABOR_KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -632,7 +648,7 @@ function LaborSection({ form }: { form: Form }) {
               ))}
             </NativeSelect>
           </Mini>
-          <Mini label="Descrição">
+          <Mini wide label="Descrição">
             <Input {...form.register(`labor.${i}.description`)} />
           </Mini>
           <Mini label="Minutos" error={fieldError(form, `labor.${i}.minutes`)}>
@@ -673,7 +689,7 @@ function SuppliesSection({ form, refs }: { form: Form; refs: ReferenceDataRespon
             onRemove={() => sup.remove(i)}
             className="sm:grid-cols-2 xl:grid-cols-[2fr_1fr_6rem_1fr]"
           >
-            <Mini label="Insumo" error={fieldError(form, `supplies.${i}.supplyId`)}>
+            <Mini wide label="Insumo" error={fieldError(form, `supplies.${i}.supplyId`)}>
               <NativeSelect
                 {...form.register(`supplies.${i}.supplyId`, {
                   onChange: (ev) => {
@@ -706,14 +722,14 @@ function SuppliesSection({ form, refs }: { form: Form; refs: ReferenceDataRespon
                 ))}
               </NativeSelect>
             </Mini>
-            <Mini label="Vale para">
+            <Mini wide label="Vale para">
               <ScopeSelect form={form} name={`supplies.${i}.scope`} />
             </Mini>
           </Line>
         ))}
         {pack.fields.map((f, i) => (
           <Line key={f.id} onRemove={() => pack.remove(i)} className="sm:grid-cols-[2fr_1fr_1fr]">
-            <Mini label="Embalagem" error={fieldError(form, `packagings.${i}.packagingId`)}>
+            <Mini wide label="Embalagem" error={fieldError(form, `packagings.${i}.packagingId`)}>
               <NativeSelect {...form.register(`packagings.${i}.packagingId`)}>
                 <option value="">Selecione…</option>
                 {optionsFor(
@@ -771,7 +787,7 @@ function AdditionalSection({ form }: { form: Form }) {
           onRemove={() => arr.remove(i)}
           className="sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]"
         >
-          <Mini label="Descrição" error={fieldError(form, `additionalCosts.${i}.description`)}>
+          <Mini wide label="Descrição" error={fieldError(form, `additionalCosts.${i}.description`)}>
             <Input {...form.register(`additionalCosts.${i}.description`)} />
           </Mini>
           <Mini label="Valor (R$)" error={fieldError(form, `additionalCosts.${i}.unitAmount`)}>
@@ -780,7 +796,7 @@ function AdditionalSection({ form }: { form: Form }) {
           <Mini label="Quantidade" error={fieldError(form, `additionalCosts.${i}.quantity`)}>
             <Input inputMode="decimal" {...form.register(`additionalCosts.${i}.quantity`)} />
           </Mini>
-          <Mini label="Vale para">
+          <Mini wide label="Vale para">
             <ScopeSelect form={form} name={`additionalCosts.${i}.scope`} />
           </Mini>
         </Line>

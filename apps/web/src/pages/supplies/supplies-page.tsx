@@ -115,7 +115,7 @@ export default function SuppliesPage() {
               }
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Insumo</TH>
@@ -136,13 +136,15 @@ export default function SuppliesPage() {
                         <p className="text-xs text-muted-foreground">{s.supplierName}</p>
                       )}
                     </TD>
-                    <TD className="text-muted-foreground">{s.category?.name ?? '—'}</TD>
-                    <TD className="tabular text-sm">
+                    <TD label="Categoria" className="text-muted-foreground">
+                      {s.category?.name ?? '—'}
+                    </TD>
+                    <TD label="Última compra" className="tabular text-sm">
                       {s.derived.lastPurchase
                         ? formatDate(s.derived.lastPurchase.purchasedOn)
                         : '—'}
                     </TD>
-                    <TD className="tabular text-right font-medium">
+                    <TD label="Custo unitário" className="tabular text-right font-medium">
                       {s.derived.unitCost ? (
                         <>
                           {formatUnitCost(s.derived.unitCost)}

@@ -120,7 +120,7 @@ export default function PackagingsPage() {
               }
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Embalagem</TH>
@@ -148,7 +148,7 @@ export default function PackagingsPage() {
                           </p>
                         )}
                       </TD>
-                      <TD className="max-w-72 text-sm text-muted-foreground">
+                      <TD label="Itens" className="max-w-72 text-sm text-muted-foreground">
                         <span className="line-clamp-2">
                           {p.derived.items
                             .map(
@@ -157,15 +157,15 @@ export default function PackagingsPage() {
                             .join(', ') || '—'}
                         </span>
                       </TD>
-                      <TD className="tabular text-sm">
+                      <TD label="Dimensões" className="tabular text-sm">
                         {p.lengthCm && p.widthCm && p.heightCm
                           ? `${toInput(p.lengthCm)} × ${toInput(p.widthCm)} × ${toInput(p.heightCm)} cm`
                           : '—'}
                       </TD>
-                      <TD className="tabular text-right font-medium">
+                      <TD label="Custo" className="tabular text-right font-medium">
                         {formatMoney(p.derived.totalCost)}
                         {missing && (
-                          <p className="flex items-center justify-end gap-1 text-xs font-normal text-warning">
+                          <p className="inline-flex items-center gap-1 text-xs font-normal text-warning">
                             <AlertTriangle className="size-3" /> insumo sem custo
                           </p>
                         )}

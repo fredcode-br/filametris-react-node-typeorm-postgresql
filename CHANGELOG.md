@@ -24,6 +24,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Dados demonstrativos (`pnpm db:seed`): conta demo@filametris.app com empresa identificada como fictícia.
 - Imagem Docker do front-end (nginx) no Docker Compose, em http://localhost:8080.
 
+- Telas adaptadas a celular e tablet: tabelas viram fichas quando falta largura (`<Table stack>` e `label` nas células), filtros, formulários e janelas ajustados à tela, alvos de toque maiores, menu lateral com foco e bloqueio de rolagem, e barra fixa com custo e preço no editor de projeto e na calculadora.
 - SKU automático de produtos no formato `INF0001COL` (código da categoria + número sequencial na categoria + código da cor). As categorias de produto têm código de 3 letras único, e há um cadastro de cores (16 cores iniciais). O produto passa a ter cor. Migração `ProductSku` cria as cores e os códigos das categorias que já existiam.
 - Arquivos organizados em pastas no computador: `<Empresa>/Produtos/<SKU - Nome>/` com o arquivo base na raiz e as subpastas `Imagens` e `Projetos`; comprovantes em `<Empresa>/Despesas/<AAAA-MM>/`; removidos em `Lixeira`. No Docker, a pasta é `FILES_DIR`. Arquivos de impressão ganham o tipo base ou projeto (migração `ProductFileKind`). A API organiza os arquivos antigos ao iniciar.
 - SKUs já digitados no formato `CCC0000CCC` são aproveitados (código da categoria, número e cor), sem mudar o SKU.

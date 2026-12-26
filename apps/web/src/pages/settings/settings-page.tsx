@@ -307,7 +307,7 @@ function ProfilesTab() {
         <EmptyState title="Nenhum perfil de venda" />
       ) : (
         <Card>
-          <Table>
+          <Table stack>
             <THead>
               <TR>
                 <TH>Perfil</TH>
@@ -331,16 +331,20 @@ function ProfilesTab() {
                       {!p.isActive && <Badge variant="outline">Inativo</Badge>}
                     </div>
                   </TD>
-                  <TD>{PROFILE_KIND_LABELS[p.kind]}</TD>
-                  <TD className="tabular text-right">{formatPercent(p.feePct)}</TD>
-                  <TD className="tabular text-right">
+                  <TD label="Tipo">{PROFILE_KIND_LABELS[p.kind]}</TD>
+                  <TD label="Comissão" className="tabular text-right">
+                    {formatPercent(p.feePct)}
+                  </TD>
+                  <TD label="Taxa fixa" className="tabular text-right">
                     {formatMoney(p.fixedFee)}{' '}
                     <span className="text-xs text-muted-foreground">
                       /{p.fixedFeeScope === 'order' ? 'pedido' : 'un.'}
                     </span>
                   </TD>
-                  <TD className="tabular text-right">{formatMoney(p.sellerShippingCost)}</TD>
-                  <TD className="tabular text-right">
+                  <TD label="Frete" className="tabular text-right">
+                    {formatMoney(p.sellerShippingCost)}
+                  </TD>
+                  <TD label="Margem" className="tabular text-right">
                     {p.marginPct ? (
                       formatPercent(p.marginPct)
                     ) : (
@@ -554,7 +558,7 @@ function UnitsTab() {
         <LoadingRows />
       ) : (
         <Card>
-          <Table>
+          <Table stack>
             <THead>
               <TR>
                 <TH>Sigla</TH>
@@ -568,12 +572,14 @@ function UnitsTab() {
               {data?.map((u) => (
                 <TR key={u.id}>
                   <TD className="font-medium">{u.code}</TD>
-                  <TD>
+                  <TD label="Nome">
                     {u.name} {!u.organizationId && <Badge variant="secondary">Sistema</Badge>}{' '}
                     {u.archivedAt && <Badge variant="outline">Arquivada</Badge>}
                   </TD>
-                  <TD>{UNIT_DIMENSION_LABELS[u.dimension]}</TD>
-                  <TD className="tabular text-right">{toInput(u.factorToBase)}</TD>
+                  <TD label="Dimensão">{UNIT_DIMENSION_LABELS[u.dimension]}</TD>
+                  <TD label="Fator para a base" className="tabular text-right">
+                    {toInput(u.factorToBase)}
+                  </TD>
                   <TD className="text-right">
                     {u.organizationId && (
                       <RowActions

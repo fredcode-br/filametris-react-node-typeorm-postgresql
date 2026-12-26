@@ -283,7 +283,7 @@ function HistoryTab({ productId }: { productId: string }) {
     );
   return (
     <Card>
-      <Table>
+      <Table stack>
         <THead>
           <TR>
             <TH>Data</TH>
@@ -297,15 +297,21 @@ function HistoryTab({ productId }: { productId: string }) {
           {data.map((h) => (
             <TR key={h.calculationId}>
               <TD className="tabular text-sm">{formatDateTime(h.calculatedAt)}</TD>
-              <TD>
+              <TD label="Projeto">
                 <Link to={`/projetos/${h.projectId}`} className="hover:underline">
                   {h.projectName}
                 </Link>{' '}
                 <StatusBadge map={PROJECT_STATUS} value={h.projectStatus} />
               </TD>
-              <TD className="tabular text-right">{formatMoney(h.unitCost)}</TD>
-              <TD className="tabular text-right">{formatMoney(h.suggestedPrice)}</TD>
-              <TD className="tabular text-right">{formatMoney(h.estimatedProfit)}</TD>
+              <TD label="Custo/un." className="tabular text-right">
+                {formatMoney(h.unitCost)}
+              </TD>
+              <TD label="Preço sugerido" className="tabular text-right">
+                {formatMoney(h.suggestedPrice)}
+              </TD>
+              <TD label="Lucro estimado" className="tabular text-right">
+                {formatMoney(h.estimatedProfit)}
+              </TD>
             </TR>
           ))}
         </TBody>
@@ -324,7 +330,7 @@ function ProjectsTab({ productId }: { productId: string }) {
   if (!data?.length) return <EmptyState title="Nenhum projeto vinculado" />;
   return (
     <Card>
-      <Table>
+      <Table stack>
         <THead>
           <TR>
             <TH>Projeto</TH>
@@ -341,11 +347,15 @@ function ProjectsTab({ productId }: { productId: string }) {
                   {pr.name}
                 </Link>
               </TD>
-              <TD className="tabular">{formatDate(pr.projectDate)}</TD>
-              <TD>
+              <TD label="Data" className="tabular">
+                {formatDate(pr.projectDate)}
+              </TD>
+              <TD label="Status">
                 <StatusBadge map={PROJECT_STATUS} value={pr.status} />
               </TD>
-              <TD className="tabular text-right">{pr.commercialUnits}</TD>
+              <TD label="Unidades" className="tabular text-right">
+                {pr.commercialUnits}
+              </TD>
             </TR>
           ))}
         </TBody>
@@ -380,7 +390,7 @@ function FilesTab({ product }: { product: Product }) {
         />
       ) : (
         <Card>
-          <Table>
+          <Table stack>
             <THead>
               <TR>
                 <TH>Arquivo</TH>
@@ -415,13 +425,13 @@ function FilesTab({ product }: { product: Product }) {
                       <p className="text-xs text-muted-foreground">{f.description}</p>
                     )}
                   </TD>
-                  <TD>
+                  <TD label="Formato">
                     <Badge variant="secondary">{f.format.toUpperCase()}</Badge>{' '}
                     <span className="text-xs text-muted-foreground">
                       {f.kind === 'project' ? 'Projeto' : 'Base'}
                     </span>
                   </TD>
-                  <TD>{f.version ?? '—'}</TD>
+                  <TD label="Versão">{f.version ?? '—'}</TD>
                   <TD className="text-right">
                     <div className="flex justify-end">
                       <Button

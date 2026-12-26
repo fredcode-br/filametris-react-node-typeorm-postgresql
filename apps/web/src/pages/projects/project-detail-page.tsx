@@ -237,7 +237,7 @@ export default function ProjectDetailPage() {
       )}
       {evaluation ? (
         <div className="grid gap-6">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KPI label="Custo do lote" value={formatMoney(evaluation.cost.costs.total)} />
             <KPI label="Custo por unidade" value={formatMoney(evaluation.cost.costs.perUnit)} />
             <KPI
@@ -571,7 +571,7 @@ function VersionsCard({
             Nenhuma versão ainda. Finalize o projeto para gravar a primeira.
           </p>
         ) : (
-          <Table>
+          <Table stack>
             <THead>
               <TR>
                 <TH>Versão</TH>
@@ -589,8 +589,10 @@ function VersionsCard({
                       {v.reason === 'finalize' ? 'Finalização' : 'Recálculo'}
                     </Badge>
                   </TD>
-                  <TD className="tabular text-sm">{formatDateTime(v.createdAt)}</TD>
-                  <TD className="tabular text-right">
+                  <TD label="Data" className="tabular text-sm">
+                    {formatDateTime(v.createdAt)}
+                  </TD>
+                  <TD label="Custo/un." className="tabular text-right">
                     {formatMoney(v.snapshot.evaluation.cost.costs.perUnit)}
                   </TD>
                   <TD className="text-right">

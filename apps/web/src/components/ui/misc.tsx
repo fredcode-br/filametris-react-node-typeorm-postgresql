@@ -9,10 +9,22 @@ export function Separator({ className, ...props }: React.ComponentProps<'div'>) 
   return <div role="separator" className={cn('h-px w-full bg-border', className)} {...props} />;
 }
 
-export function Table({ className, ...props }: React.ComponentProps<'table'>) {
+/**
+ * With `stack`, each row becomes a block of label/value pairs when the table has little room (phones,
+ * narrow columns): the first cell is the title, the last unlabelled cell holds the actions, and the
+ * others show their `label`. Styles in index.css (.table-stack).
+ */
+export function Table({
+  className,
+  stack,
+  ...props
+}: React.ComponentProps<'table'> & { stack?: boolean }) {
   return (
-    <div className="relative w-full overflow-x-auto">
-      <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
+    <div className={cn('relative w-full overflow-x-auto', stack && '@container')}>
+      <table
+        className={cn('w-full caption-bottom text-sm', stack && 'table-stack', className)}
+        {...props}
+      />
     </div>
   );
 }
@@ -43,6 +55,13 @@ export function TH({ className, ...props }: React.ComponentProps<'th'>) {
   );
 }
 
-export function TD({ className, ...props }: React.ComponentProps<'td'>) {
-  return <td className={cn('px-3 py-2.5 align-middle', className)} {...props} />;
+export function TD({
+  className,
+  label,
+  ...props
+}: React.ComponentProps<'td'> & {
+  /** Column name shown next to the value when the table is stacked. */
+  label?: string;
+}) {
+  return <td data-label={label} className={cn('px-3 py-2.5 align-middle', className)} {...props} />;
 }

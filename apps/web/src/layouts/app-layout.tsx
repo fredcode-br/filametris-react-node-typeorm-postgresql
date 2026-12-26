@@ -16,7 +16,9 @@ import {
   Sun,
   Wrench,
   Disc3,
+  X,
 } from 'lucide-react';
+import { Dialog } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
@@ -70,7 +72,7 @@ function NavItems({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
           title={collapsed ? item.label : undefined}
           className={({ isActive }) =>
             cn(
-              'flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+              'flex h-9 items-center gap-3 pointer-coarse:h-11 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
               isActive && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
               collapsed && 'justify-center px-0',
             )
@@ -96,6 +98,13 @@ export function AppLayout() {
     localStorage.setItem('fm-sidebar', collapsed ? '1' : '0');
   }, [collapsed]);
   useEffect(() => setMobileOpen(false), [location.pathname]);
+  // The open menu locks the page scroll, so close it when the fixed sidebar takes over (rotation).
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const close = () => desktop.matches && setMobileOpen(false);
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
 
   return (
     <div className="flex min-h-dvh">
@@ -138,23 +147,33 @@ export function AppLayout() {
       </aside>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
-          <button
-            className="absolute inset-0 bg-black/50"
-            aria-label="Fechar menu"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-sidebar shadow-xl animate-in slide-in-from-left">
-            <div className="flex h-14 items-center px-4">
+      <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 animate-in fade-in-0 lg:hidden" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-sidebar shadow-xl outline-none animate-in slide-in-from-left lg:hidden"
+          >
+            <Dialog.Title className="sr-only">Menu</Dialog.Title>
+            <div className="flex h-14 shrink-0 items-center justify-between pr-2 pl-4">
               <Logo />
+              <Dialog.Close asChild>
+                <Button variant="ghost" size="icon" aria-label="Fechar menu">
+                  <X />
+                </Button>
+              </Dialog.Close>
             </div>
+            {organization?.name && (
+              <p className="truncate px-4 pb-2 text-sm text-muted-foreground">
+                {organization.name}
+              </p>
+            )}
             <div className="flex-1 overflow-y-auto py-2">
               <NavItems collapsed={false} onNavigate={() => setMobileOpen(false)} />
             </div>
-          </aside>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur sm:px-6">

@@ -19,6 +19,7 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CostSummary, PricingTable } from '@/features/projects/evaluation';
 import { useReferenceData } from '@/features/projects/reference-data';
+import { ResultBar } from '@/features/projects/result-bar';
 import { useLiveEvaluation } from '@/features/projects/use-live-evaluation';
 import { errorMessage, http } from '@/lib/api';
 import {
@@ -262,7 +263,7 @@ function Calculator({ refs }: { refs: ReferenceDataResponse }) {
               {s.filamentId === MANUAL ? (
                 field('pricePerKg', 'Preço do filamento (R$/kg)', { placeholder: '120,00' })
               ) : (
-                <div />
+                <div className="max-sm:hidden" />
               )}
               <div className="grid gap-1.5">
                 <Label htmlFor="calc-printer">Impressora</Label>
@@ -279,7 +280,11 @@ function Calculator({ refs }: { refs: ReferenceDataResponse }) {
                   <option value={MANUAL}>Informar valores manualmente</option>
                 </NativeSelect>
               </div>
-              {s.printerId === MANUAL ? field('watts', 'Potência média (W)') : <div />}
+              {s.printerId === MANUAL ? (
+                field('watts', 'Potência média (W)')
+              ) : (
+                <div className="max-sm:hidden" />
+              )}
               {s.printerId === MANUAL && (
                 <>
                   {field('depreciationPerHour', 'Depreciação (R$/h)', {
@@ -349,7 +354,12 @@ function Calculator({ refs }: { refs: ReferenceDataResponse }) {
             </CardContent>
           </Card>
         </div>
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <ResultBar
+          targetId="resultado"
+          evaluation={live.state === 'ok' ? live.evaluation : null}
+          primaryProfileId={s.profileId}
+        />
+        <aside id="resultado" className="scroll-mt-16 lg:sticky lg:top-20 lg:self-start">
           <Card>
             <CardHeader>
               <CardTitle>Resultado</CardTitle>
@@ -367,7 +377,7 @@ function Calculator({ refs }: { refs: ReferenceDataResponse }) {
               ) : (
                 <Loader2 className="size-5 animate-spin" />
               )}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2 min-[25rem]:grid-cols-2">
                 <Button
                   variant="outline"
                   disabled={live.state !== 'ok'}
