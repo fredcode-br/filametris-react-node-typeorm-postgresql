@@ -7,8 +7,10 @@ import {
   updateProfileSchema,
 } from '@filametris/shared';
 import { Router, type CookieOptions, type Request, type Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { env, isTest } from '../../config/env.js';
+import { clientIp } from '../../lib/client-ip.js';
+import { forbidden } from '../../lib/errors.js';
 import { route } from '../../lib/http.js';
 import * as auth from './auth.service.js';
 import type { IssuedSession } from './auth.service.js';
@@ -25,7 +27,7 @@ const cookieOptions = (expires?: Date): CookieOptions => ({
   ...(expires ? { expires } : {}),
 });
 
-const client = (req: Request) => ({ ip: req.ip ?? null, userAgent: req.get('user-agent') ?? null });
+const client = (req: Request) => ({ ip: clientIp(req), userAgent: req.get('user-agent') ?? null });
 
 async function respondWithSession(res: Response, session: IssuedSession) {
   res.cookie(REFRESH_COOKIE, session.refreshToken, cookieOptions(session.refreshExpiresAt));
@@ -36,6 +38,7 @@ async function respondWithSession(res: Response, session: IssuedSession) {
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: isTest ? 10_000 : env.RATE_LIMIT_AUTH_MAX,
+  keyGenerator: (req) => ipKeyGenerator(clientIp(req) ?? ''),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
@@ -55,8 +58,10 @@ route(authRouter, {
   status: 201,
   body: registerSchema,
   middlewares: [authLimiter],
-  handler: async ({ req, res, body }) =>
-    respondWithSession(res, await auth.register(body, client(req))),
+  handler: async ({ req, res, body }) => {
+    if (!env.ALLOW_REGISTRATION) throw forbidden('O cadastro de novas contas está fechado.');
+    return respondWithSession(res, await auth.register(body, client(req)));
+  },
 });
 
 route(authRouter, {

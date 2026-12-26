@@ -1,0 +1,37 @@
+# Publicação no Railway
+
+O sistema roda em **um serviço** (API e front-end no mesmo endereço, pelo `Dockerfile` da raiz) e **um PostgreSQL**, com um **volume** para os arquivos enviados. O Railway detecta o `Dockerfile` sozinho; não há `railway.json`, porque o Railway descontinuou esse formato.
+
+## Montagem
+
+1. Crie um projeto com um PostgreSQL (serviço `Postgres`).
+2. Crie um serviço a partir deste repositório, branch `main`.
+3. Anexe um volume ao serviço em `/app/uploads`.
+4. Gere um domínio público para o serviço.
+5. Defina as variáveis abaixo e, nas configurações, o healthcheck em `/health`.
+
+| Variável                  | Valor                                           | Motivo                                              |
+| ------------------------- | ----------------------------------------------- | --------------------------------------------------- |
+| `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`                    | Rede privada do projeto                             |
+| `DATABASE_RUN_MIGRATIONS` | `true`                                          | Atualiza o banco a cada deploy                      |
+| `JWT_ACCESS_SECRET`       | saída de `openssl rand -base64 48`              | Assina as sessões; não reutilize o do ambiente dev  |
+| `API_PUBLIC_URL`          | `https://${{RAILWAY_PUBLIC_DOMAIN}}`            | Links dos arquivos                                  |
+| `WEB_URL`                 | `https://${{RAILWAY_PUBLIC_DOMAIN}}`            | Link de recuperação de senha                        |
+| `CORS_ORIGINS`            | `https://${{RAILWAY_PUBLIC_DOMAIN}}`            | Origem permitida                                    |
+| `COOKIE_SECURE`           | `true`                                          | Cookie só por HTTPS                                 |
+| `STORAGE_DRIVER`          | `local`                                         | Arquivos no volume                                  |
+| `STORAGE_LOCAL_DIR`       | `/app/uploads`                                  | Ponto de montagem do volume                         |
+| `RAILWAY_RUN_UID`         | `0`                                             | O volume pertence ao root                           |
+| `CLIENT_IP_HEADER`        | `x-real-ip`                                     | Limite de tentativas de login por cliente           |
+| `ALLOW_REGISTRATION`      | `false` (`true` só para criar a primeira conta) | Qualquer pessoa com o endereço poderia se cadastrar |
+
+`PORT` é definida pelo Railway.
+
+Não execute os dados demonstrativos (`seeds/demo.js`) em um endereço público: a senha da conta é conhecida.
+
+## Limites
+
+- **E-mail**: o Railway só libera SMTP a partir do plano Pro. Sem isso, "Esqueci minha senha" não envia o link; a troca de senha com a sessão aberta funciona.
+- **Arquivos**: o volume tem o limite do plano (5 GB no Hobby). Cada envio precisa terminar em até 5 minutos.
+- **Atualizações**: com volume, cada deploy deixa o sistema fora do ar por alguns instantes.
+- **Backup**: `scripts/backup.ps1` copia só o banco do Docker do computador. No Railway, ative os backups do volume do PostgreSQL e do volume de arquivos.

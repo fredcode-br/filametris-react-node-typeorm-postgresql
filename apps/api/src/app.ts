@@ -8,12 +8,14 @@ import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { openApiDocument } from './lib/openapi.js';
+import { inlineScriptHashes, readIndexHtml, serveWebApp } from './lib/web-app.js';
 import { authenticate } from './middlewares/authenticate.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
 import { buildApiRouter } from './routes.js';
 
-export function createApp(): Express {
+export function createApp(webDistDir = env.WEB_DIST_DIR): Express {
   const app = express();
+  const indexHtml = webDistDir ? readIndexHtml(webDistDir) : null;
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
 
@@ -28,7 +30,16 @@ export function createApp(): Express {
       autoLogging: { ignore: (req) => req.url === '/health' },
     }),
   );
-  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'same-site' },
+      contentSecurityPolicy: {
+        directives: {
+          scriptSrc: ["'self'", ...(indexHtml ? inlineScriptHashes(indexHtml) : [])],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: env.CORS_ORIGINS.split(',').map((o) => o.trim()),
@@ -55,6 +66,8 @@ export function createApp(): Express {
     (req: express.Request, res: express.Response, next: express.NextFunction) =>
       swaggerUi.setup(openApiDocument(), { customSiteTitle: 'Filametris API' })(req, res, next),
   );
+
+  if (webDistDir && indexHtml) serveWebApp(app, webDistDir, indexHtml);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
