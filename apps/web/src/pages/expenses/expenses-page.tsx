@@ -282,10 +282,10 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
                 </option>
               ))}
             </NativeSelect>
-            <div className="flex items-center gap-1">
+            <div className="flex w-full items-center gap-1 sm:w-auto">
               <Input
                 type="date"
-                className="w-36"
+                className="min-w-0 flex-1 px-2 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:w-36 sm:flex-none sm:px-3"
                 value={filters.from}
                 onChange={(e) => set({ de: e.target.value })}
                 aria-label="De"
@@ -293,7 +293,7 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
               <span className="text-muted-foreground">a</span>
               <Input
                 type="date"
-                className="w-36"
+                className="min-w-0 flex-1 px-2 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:w-36 sm:flex-none sm:px-3"
                 value={filters.to}
                 onChange={(e) => set({ ate: e.target.value })}
                 aria-label="Até"
@@ -313,7 +313,7 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
               description="Ajuste os filtros ou cadastre uma nova despesa."
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Descrição</TH>
@@ -328,7 +328,7 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
               <TBody>
                 {data.data.map((e) => (
                   <TR key={e.id}>
-                    <TD className="min-w-48">
+                    <TD className="min-w-40">
                       {/* Long descriptions wrap (up to 2 lines) instead of covering the next column. */}
                       <div className="max-w-md">
                         <button
@@ -346,16 +346,22 @@ function ExpenseList({ onEdit }: { onEdit: (e: Expense) => void }) {
                         </div>
                       </div>
                     </TD>
-                    <TD className="text-muted-foreground">
+                    <TD label="Categoria" className="text-muted-foreground">
                       {e.category?.name}
                       {e.subcategory && <span className="text-xs"> / {e.subcategory.name}</span>}
                     </TD>
-                    <TD className="tabular">{formatDate(e.expenseDate)}</TD>
-                    <TD className="tabular">{formatDate(e.dueDate)}</TD>
-                    <TD>
+                    <TD label="Data" className="tabular">
+                      {formatDate(e.expenseDate)}
+                    </TD>
+                    <TD label="Vencimento" className="tabular">
+                      {formatDate(e.dueDate)}
+                    </TD>
+                    <TD label="Status">
                       <StatusBadge map={EXPENSE_STATUS} value={e.displayStatus} />
                     </TD>
-                    <TD className="tabular text-right font-medium">{formatMoney(e.amount)}</TD>
+                    <TD label="Valor" className="tabular text-right font-medium">
+                      {formatMoney(e.amount)}
+                    </TD>
                     <TD className="text-right">
                       <RowActions
                         actions={[
@@ -564,7 +570,7 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
             {(p) => <Input {...p} type="date" {...form.register('paidAt')} />}
           </Field>
         ) : (
-          <div />
+          <div className="max-sm:hidden" />
         )}
         <Field label="Forma de pagamento" error={e.paymentMethod?.message}>
           {(p) => (
@@ -640,7 +646,7 @@ function RecurrenceList({ onEdit }: { onEdit: (r: ExpenseRecurrence) => void }) 
     );
   return (
     <Card>
-      <Table>
+      <Table stack>
         <THead>
           <TR>
             <TH>Descrição</TH>
@@ -657,15 +663,19 @@ function RecurrenceList({ onEdit }: { onEdit: (r: ExpenseRecurrence) => void }) 
               <TD className="font-medium">
                 {r.description} {!r.isActive && <Badge variant="outline">Encerrada</Badge>}
               </TD>
-              <TD className="text-muted-foreground">{r.category?.name}</TD>
-              <TD>
+              <TD label="Categoria" className="text-muted-foreground">
+                {r.category?.name}
+              </TD>
+              <TD label="Frequência">
                 {r.interval > 1 ? `A cada ${r.interval} · ` : ''}
                 {RECURRENCE_LABELS[r.frequency]}
               </TD>
-              <TD className="tabular text-sm">
+              <TD label="Período" className="tabular text-sm">
                 {formatDate(r.startDate)} {r.endDate ? `a ${formatDate(r.endDate)}` : 'em diante'}
               </TD>
-              <TD className="tabular text-right font-medium">{formatMoney(r.amount)}</TD>
+              <TD label="Valor" className="tabular text-right font-medium">
+                {formatMoney(r.amount)}
+              </TD>
               <TD className="text-right">
                 <RowActions
                   actions={[

@@ -40,8 +40,9 @@ export function CostSummary({
   ];
   return (
     <div className="grid gap-4">
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="grid grid-cols-2 gap-3 min-[25rem]:grid-cols-3">
         <Stat
+          className="col-span-2 min-[25rem]:col-span-1"
           label="Custo total do lote"
           value={<span className="text-lg">{formatMoney(c.costs.total)}</span>}
         />
@@ -111,13 +112,13 @@ export function PricingTable({
           )}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-sm font-medium">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
               {p.name}
               <Badge variant="outline">{PROFILE_KIND_LABELS[p.kind]}</Badge>
               {p.id === primaryProfileId && <Badge>Principal</Badge>}
             </p>
             {p.ok && (
-              <p className="tabular text-lg font-semibold">
+              <p className="tabular shrink-0 text-lg font-semibold">
                 {formatMoney(p.result.unitPrice)}
                 <span className="text-xs font-normal text-muted-foreground"> /un.</span>
               </p>

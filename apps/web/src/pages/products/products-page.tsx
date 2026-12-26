@@ -159,7 +159,7 @@ export default function ProductsPage() {
               }
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Produto</TH>
@@ -181,7 +181,7 @@ export default function ProductsPage() {
                           className="size-10 shrink-0 rounded-md"
                         />
                         <span className="min-w-0">
-                          <span className="block truncate font-medium hover:underline">
+                          <span className="line-clamp-2 font-medium break-words hover:underline">
                             {p.name}
                           </span>
                           <span className="text-xs text-muted-foreground">
@@ -194,12 +194,14 @@ export default function ProductsPage() {
                         </span>
                       </Link>
                     </TD>
-                    <TD className="font-mono text-xs">{p.sku ?? '—'}</TD>
-                    <TD className="text-muted-foreground">
+                    <TD label="SKU" className="font-mono text-xs">
+                      {p.sku ?? '—'}
+                    </TD>
+                    <TD label="Categoria" className="text-muted-foreground">
                       {p.category?.name ?? '—'}
                       {p.subcategory && <span className="text-xs"> / {p.subcategory.name}</span>}
                     </TD>
-                    <TD className="text-muted-foreground">
+                    <TD label="Cor" className="text-muted-foreground">
                       {p.color ? (
                         <span className="inline-flex items-center gap-1.5">
                           <ColorSwatch color={p.color} /> {p.color.name}
@@ -208,7 +210,7 @@ export default function ProductsPage() {
                         '—'
                       )}
                     </TD>
-                    <TD>
+                    <TD label="Status">
                       <StatusBadge map={PRODUCT_STATUS} value={p.status} />
                     </TD>
                     <TD className="text-right">

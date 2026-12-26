@@ -8,7 +8,7 @@ export function TabsList({ className, ...props }: React.ComponentProps<typeof Pr
   return (
     <Primitive.List
       className={cn(
-        'inline-flex h-9 max-w-full items-center overflow-x-auto rounded-lg bg-muted p-1 text-muted-foreground',
+        'inline-flex h-9 max-w-full items-center overflow-x-auto [scrollbar-width:none] pointer-coarse:h-11 rounded-lg bg-muted p-1 text-muted-foreground',
         className,
       )}
       {...props}
@@ -23,7 +23,7 @@ export function TabsTrigger({
   return (
     <Primitive.Trigger
       className={cn(
-        'inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+        'inline-flex h-7 shrink-0 items-center pointer-coarse:h-9 justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-all focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
         className,
       )}
       {...props}

@@ -171,7 +171,7 @@ export default function FilamentDetailPage() {
                 description="Registre as compras para o preço por grama acompanhar o que você realmente paga, incluindo frete."
               />
             ) : (
-              <Table>
+              <Table stack>
                 <THead>
                   <TR>
                     <TH>Data</TH>
@@ -193,11 +193,13 @@ export default function FilamentDetailPage() {
                             <p className="text-xs text-muted-foreground">{p.supplierName}</p>
                           )}
                         </TD>
-                        <TD className="tabular text-right">{p.spoolCount}</TD>
-                        <TD className="tabular text-right">
+                        <TD label="Rolos" className="tabular text-right">
+                          {p.spoolCount}
+                        </TD>
+                        <TD label="Peso" className="tabular text-right">
                           {formatNumber(p.totalNetWeightKg, 3)} kg
                         </TD>
-                        <TD className="tabular text-right">
+                        <TD label="Valor + frete" className="tabular text-right">
                           {formatMoney(total)}
                           {Number(p.shippingAmount) > 0 && (
                             <p className="text-xs text-muted-foreground">
@@ -205,7 +207,7 @@ export default function FilamentDetailPage() {
                             </p>
                           )}
                         </TD>
-                        <TD className="tabular text-right">
+                        <TD label="R$/kg" className="tabular text-right">
                           {formatMoney(total / Number(p.totalNetWeightKg))}
                         </TD>
                         <TD className="text-right">

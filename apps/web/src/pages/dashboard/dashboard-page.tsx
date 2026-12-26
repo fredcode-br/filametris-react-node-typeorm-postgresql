@@ -112,10 +112,10 @@ export default function DashboardPage() {
             </Button>
           );
         })}
-        <div className="flex items-center gap-1">
+        <div className="flex w-full items-center gap-1 sm:w-auto">
           <Input
             type="date"
-            className="h-8 w-36"
+            className="min-w-0 flex-1 px-2 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:h-8 sm:w-36 sm:flex-none sm:px-3"
             value={range.from}
             onChange={(e) => e.target.value && setRange((r) => ({ ...r, from: e.target.value }))}
             aria-label="Início do período"
@@ -123,7 +123,7 @@ export default function DashboardPage() {
           <span className="text-sm text-muted-foreground">a</span>
           <Input
             type="date"
-            className="h-8 w-36"
+            className="min-w-0 flex-1 px-2 max-sm:[&::-webkit-calendar-picker-indicator]:hidden sm:h-8 sm:w-36 sm:flex-none sm:px-3"
             value={range.to}
             onChange={(e) => e.target.value && setRange((r) => ({ ...r, to: e.target.value }))}
             aria-label="Fim do período"
@@ -157,7 +157,9 @@ function Tile({
   const body = (
     <Card className={cn('h-full p-4', to && 'transition-colors hover:bg-accent/40')}>
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('tabular mt-1 text-2xl font-semibold tracking-tight', tone)}>{value}</p>
+      <p className={cn('tabular mt-1 text-lg font-semibold sm:text-2xl tracking-tight', tone)}>
+        {value}
+      </p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </Card>
   );

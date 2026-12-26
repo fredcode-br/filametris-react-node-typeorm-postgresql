@@ -117,7 +117,7 @@ export default function SupplyDetailPage() {
             {!purchases.length ? (
               <EmptyState title="Nenhuma compra registrada" />
             ) : (
-              <Table>
+              <Table stack>
                 <THead>
                   <TR>
                     <TH>Data</TH>
@@ -135,10 +135,10 @@ export default function SupplyDetailPage() {
                           <p className="text-xs text-muted-foreground">{p.supplierName}</p>
                         )}
                       </TD>
-                      <TD className="tabular text-right">
+                      <TD label="Quantidade" className="tabular text-right">
                         {formatNumber(p.quantity, 4)} {p.unit?.code}
                       </TD>
-                      <TD className="tabular text-right">
+                      <TD label="Valor + frete" className="tabular text-right">
                         {formatMoney(Number(p.totalAmount) + Number(p.shippingAmount))}
                       </TD>
                       <TD className="text-right">

@@ -109,7 +109,7 @@ export default function ProjectsPage() {
               }
             />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <TR>
                   <TH>Projeto</TH>
@@ -138,18 +138,24 @@ export default function ProjectsPage() {
                           )}
                         </p>
                       </TD>
-                      <TD className="tabular">{formatDate(p.projectDate)}</TD>
-                      <TD>
+                      <TD label="Data" className="tabular">
+                        {formatDate(p.projectDate)}
+                      </TD>
+                      <TD label="Status">
                         <StatusBadge map={PROJECT_STATUS} value={p.status} />
                       </TD>
-                      <TD className="tabular text-right">{p.commercialUnits}</TD>
-                      <TD className="tabular text-right">{formatMoney(c?.unitCost)}</TD>
-                      <TD className="tabular text-right">
+                      <TD label="Unidades" className="tabular text-right">
+                        {p.commercialUnits}
+                      </TD>
+                      <TD label="Custo/un." className="tabular text-right">
+                        {formatMoney(c?.unitCost)}
+                      </TD>
+                      <TD label="Preço/un." className="tabular text-right">
                         {c?.primaryPrice && Number(c.primaryPrice) > 0
                           ? formatMoney(Number(c.primaryPrice) / p.commercialUnits)
                           : '—'}
                       </TD>
-                      <TD className="tabular text-right font-medium">
+                      <TD label="Lucro do lote" className="tabular text-right font-medium">
                         {formatMoney(c?.primaryProfit)}
                       </TD>
                       <TD className="text-right">
