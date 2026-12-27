@@ -24,6 +24,7 @@ import { ProductImage } from './product-image.entity.js';
   where: '"sku" IS NOT NULL',
 })
 @Check('chk_product_pieces', `"pieces_per_unit" >= 1`)
+@Check('chk_product_min_stock', `"min_stock" >= 0`)
 @Check('chk_product_status', `"status" IN ('active','inactive')`)
 @Check('chk_product_commercial_use', `"commercial_use" IN ('yes','no','unknown')`)
 export class Product extends TenantEntity {
@@ -74,6 +75,17 @@ export class Product extends TenantEntity {
   /** Physical pieces in one commercial unit. */
   @Column({ type: 'int', default: 1 })
   piecesPerUnit: number;
+
+  /**
+   * Sellable units in stock. Never written by TypeORM updates (update: false): only
+   * stock.service changes it, with atomic SQL and a stock_movements row. Negative = oversold.
+   */
+  @Column({ type: 'int', default: 0, update: false })
+  stockQuantity: number;
+
+  /** Low-stock alert below this quantity (0 = no alert). */
+  @Column({ type: 'int', default: 0 })
+  minStock: number;
 
   @Column({ type: 'varchar', length: 2000, nullable: true })
   modelUrl: string | null;

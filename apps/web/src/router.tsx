@@ -33,6 +33,7 @@ const ProductDetailPage = lazy(() => import('@/pages/products/product-detail-pag
 const ProjectsPage = lazy(() => import('@/pages/projects/projects-page'));
 const ProjectEditorPage = lazy(() => import('@/pages/projects/project-editor-page'));
 const ProjectDetailPage = lazy(() => import('@/pages/projects/project-detail-page'));
+const PrintJobsPage = lazy(() => import('@/pages/print-jobs/print-jobs-page'));
 const CalculatorPage = lazy(() => import('@/pages/calculator/calculator-page'));
 const SettingsPage = lazy(() => import('@/pages/settings/settings-page'));
 const ProfilePage = lazy(() => import('@/pages/profile/profile-page'));
@@ -114,6 +115,7 @@ export const router = createBrowserRouter([
               { path: 'projetos/novo', element: <ProjectEditorPage /> },
               { path: 'projetos/:id', element: <ProjectDetailPage /> },
               { path: 'projetos/:id/editar', element: <ProjectEditorPage /> },
+              { path: 'impressoes', element: <PrintJobsPage /> },
               { path: 'calculadora', element: <CalculatorPage /> },
               { path: 'produtos', element: <ProductsPage /> },
               { path: 'produtos/novo', element: <ProductFormPage /> },

@@ -27,6 +27,7 @@ import { moveUnusedToTrash, syncProjectFiles } from '../files/file-folders.js';
 import { getOwnedFile, serializeFile } from '../files/files.service.js';
 import { Filament } from '../filaments/filament.entity.js';
 import { Packaging } from '../packagings/packaging.entity.js';
+import { PrintJob } from '../print-jobs/print-job.entity.js';
 import { Printer } from '../printers/printer.entity.js';
 import { Product } from '../products/product.entity.js';
 import { PricingProfile } from '../settings/pricing-profile.entity.js';
@@ -650,6 +651,10 @@ export async function deleteProject(ctx: RequestContext, id: string) {
         'Projeto com versões finalizadas não pode ser excluído. Cancele-o para manter o histórico.',
       );
     }
+    if (await tx.repo(PrintJob).exists({ projectId: id }))
+      throw conflict(
+        'Projeto com impressões lançadas não pode ser excluído. Cancele-o para manter o histórico.',
+      );
     await tx.manager
       .getRepository(ProjectCalculation)
       .delete({ projectId: id, organizationId: tx.organizationId });

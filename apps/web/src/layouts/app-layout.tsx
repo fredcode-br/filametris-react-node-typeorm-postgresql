@@ -5,6 +5,7 @@ import {
   ChevronsRight,
   CircleUser,
   FolderKanban,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -37,6 +38,7 @@ import { Logo } from './logo';
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/projetos', label: 'Projetos', icon: FolderKanban },
+  { to: '/impressoes', label: 'Impressões', icon: Layers },
   { to: '/calculadora', label: 'Calculadora rápida', icon: Calculator },
   { to: '/produtos', label: 'Produtos', icon: Box },
   { to: '/filamentos', label: 'Filamentos', icon: Disc3 },

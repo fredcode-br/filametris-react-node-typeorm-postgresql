@@ -20,10 +20,10 @@ Etapas 1 a 7 da especificação: estrutura, base (banco, autenticação, multiem
 
 ## Versões futuras (estrutura preparada, não implementado)
 
-- Estoque de filamentos, insumos e produtos (as compras já são registradas).
+- Estoque de filamentos e insumos (as compras já são registradas).
 - Ordens de produção, fila de impressão e planejamento.
 - Histórico de manutenção de impressoras.
 - Clientes, fornecedores, vendas, pedidos, fluxo de caixa e relatórios financeiros.
-- Integrações com marketplaces, impressoras 3D e fatiadores; importação de dados de arquivos de impressão.
+- Integrações com outros marketplaces (Shopee), impressoras 3D e fatiadores; importação de dados de arquivos de impressão.
 - Visualizador de modelos 3D.
 - Vários usuários por empresa com convites e permissões; gestão de assinaturas (`organizations.plan` e `organization_members.role` já existem).

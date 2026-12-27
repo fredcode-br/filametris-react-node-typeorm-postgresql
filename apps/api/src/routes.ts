@@ -9,6 +9,9 @@ import { printersRouter } from './modules/printers/printers.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 import { projectsRouter } from './modules/projects/projects.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
+import { mercadoLivreRouter } from './modules/mercado-livre/mercado-livre.routes.js';
+import { printJobsRouter } from './modules/print-jobs/print-jobs.routes.js';
+import { stockRouter } from './modules/stock/stock.routes.js';
 import { suppliesRouter } from './modules/supplies/supplies.routes.js';
 import { unitsRouter } from './modules/units/units.routes.js';
 
@@ -27,6 +30,9 @@ export function buildApiRouter(): Router {
     packagingsRouter,
     productsRouter,
     projectsRouter,
+    stockRouter,
+    printJobsRouter,
+    mercadoLivreRouter,
     dashboardRouter,
   ]) {
     router.use(r);

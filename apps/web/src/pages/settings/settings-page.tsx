@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import { CategoriesManager } from '@/components/categories-manager';
@@ -52,23 +53,35 @@ import {
   useSettings,
   useUnits,
 } from '@/lib/queries';
+import { MercadoLivreTab } from './mercado-livre-tab';
 import type { FilamentMaterial, PricingProfile, PricingSettings, Unit } from '@/lib/types';
 
+const TABS = ['params', 'profiles', 'units', 'materials', 'categories', 'integracoes'];
+
 export default function SettingsPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('aba') ?? '';
   return (
     <>
       <PageHeader
         title="Configurações"
-        description="Parâmetros de cálculo, perfis de venda, unidades, materiais e categorias."
+        description="Parâmetros de cálculo, perfis de venda, unidades, materiais, categorias e integrações."
       />
-      <Tabs defaultValue="params">
+      <Tabs
+        value={TABS.includes(tab) ? tab : 'params'}
+        onValueChange={(aba) => setParams({ aba }, { replace: true })}
+      >
         <TabsList>
           <TabsTrigger value="params">Parâmetros</TabsTrigger>
           <TabsTrigger value="profiles">Perfis de venda</TabsTrigger>
           <TabsTrigger value="units">Unidades</TabsTrigger>
           <TabsTrigger value="materials">Materiais</TabsTrigger>
           <TabsTrigger value="categories">Categorias e cores</TabsTrigger>
+          <TabsTrigger value="integracoes">Integrações</TabsTrigger>
         </TabsList>
+        <TabsContent value="integracoes">
+          <MercadoLivreTab />
+        </TabsContent>
         <TabsContent value="params">
           <ParametersTab />
         </TabsContent>

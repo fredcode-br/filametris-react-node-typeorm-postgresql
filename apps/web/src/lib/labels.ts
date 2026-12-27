@@ -1,3 +1,4 @@
+import type { StockMovementType } from '@filametris/shared';
 import type { BadgeVariant } from '@/components/ui/badge';
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -53,6 +54,33 @@ export const PROJECT_STATUS: Record<string, { label: string; variant: BadgeVaria
   calculated: { label: 'Calculado', variant: 'default' },
   finalized: { label: 'Finalizado', variant: 'success' },
   cancelled: { label: 'Cancelado', variant: 'outline' },
+};
+
+export const PRINT_JOB_STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
+  printing: { label: 'Imprimindo', variant: 'warning' },
+  done: { label: 'Impresso', variant: 'success' },
+  cancelled: { label: 'Cancelado', variant: 'outline' },
+  failed: { label: 'Falhou', variant: 'destructive' },
+};
+
+export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
+  initial: 'Estoque inicial',
+  in: 'Entrada',
+  out: 'Saída',
+  adjustment: 'Contagem',
+  print: 'Impressão',
+  print_reversal: 'Estorno de impressão',
+  ml_import: 'Quantidade do Mercado Livre',
+  ml_sale: 'Venda no Mercado Livre',
+  ml_cancel: 'Venda cancelada no Mercado Livre',
+};
+
+export const ML_LISTING_STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
+  active: { label: 'Ativo', variant: 'success' },
+  paused: { label: 'Pausado', variant: 'outline' },
+  closed: { label: 'Encerrado', variant: 'destructive' },
+  under_review: { label: 'Em revisão', variant: 'warning' },
+  inactive: { label: 'Inativo', variant: 'outline' },
 };
 
 export const SCOPE_LABELS: Record<string, string> = {

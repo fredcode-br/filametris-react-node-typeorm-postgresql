@@ -12,5 +12,8 @@ export * from './schemas/supplies.js';
 export * from './schemas/packagings.js';
 export * from './schemas/products.js';
 export * from './schemas/projects.js';
+export * from './schemas/stock.js';
+export * from './schemas/print-jobs.js';
+export * from './schemas/mercado-livre.js';
 export * from './schemas/dashboard.js';
 export * from './schemas/files.js';

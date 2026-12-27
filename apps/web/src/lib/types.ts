@@ -1,4 +1,5 @@
 /** Response shapes of the Filametris API (see docs/API.md and /api/docs). */
+import type { PrintJobStatus, StockMovementType } from '@filametris/shared';
 import type { ProjectEvaluation, ReferenceData } from '@filametris/calc-engine';
 
 export type { Paginated, PageMeta } from '@filametris/shared';
@@ -290,6 +291,9 @@ export interface Product extends Timestamps {
   skuNumber: number | null;
   mainImageFileId: string | null;
   isKit: boolean;
+  /** Sellable units. Negative when more units were sold than counted. */
+  stockQuantity: number;
+  minStock: number;
   piecesPerUnit: number;
   modelUrl: string | null;
   modelAuthor: string | null;
@@ -466,4 +470,69 @@ export interface ProjectFile {
   file: StoredFileRef | null;
   externalUrl: string | null;
   createdAt: string;
+}
+
+export interface StockMovement extends Timestamps {
+  type: StockMovementType;
+  quantity: number;
+  balanceAfter: number;
+  notes: string | null;
+  printJobId: string | null;
+  mlOrderId: string | null;
+}
+
+export interface PrintJob extends Timestamps {
+  projectId: string;
+  project: Named & { physicalPieces: number };
+  product:
+    | (Named & {
+        sku: string | null;
+        mainImageFileId: string | null;
+        piecesPerUnit: number;
+        stockQuantity: number;
+      })
+    | null;
+  printerId: string | null;
+  printer: Named | null;
+  status: PrintJobStatus;
+  producedPieces: number | null;
+  startedAt: string;
+  finishedAt: string | null;
+  notes: string | null;
+  stockPostedAt: string | null;
+  stockUnits: number | null;
+}
+
+export interface MlStatus {
+  configured: boolean;
+  redirectUri: string;
+  notificationsUrl: string;
+  connection: {
+    nickname: string;
+    mlUserId: string;
+    status: 'active' | 'reauth_required';
+    syncEnabled: boolean;
+    lastSyncAt: string | null;
+    lastError: string | null;
+  } | null;
+}
+
+type MlProductRef = Named & { sku: string | null; stockQuantity: number };
+
+export interface MlListing extends Timestamps {
+  itemId: string;
+  variationId: string;
+  title: string;
+  variationName: string | null;
+  sku: string | null;
+  permalink: string | null;
+  status: string;
+  isFull: boolean;
+  mlQuantity: number;
+  productId: string | null;
+  product: MlProductRef | null;
+  suggestedProduct: MlProductRef | null;
+  pushPending: boolean;
+  lastPushedAt: string | null;
+  lastError: string | null;
 }

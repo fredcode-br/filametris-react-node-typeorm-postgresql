@@ -80,6 +80,35 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 - Impressão sem filamento ou impressora cadastrados é aceita com valores manuais (preço por grama, kWh/h, depreciação/h, manutenção/h) — usado pela calculadora rápida **(implementação)**.
 - O perfil principal do projeto define o preço e o lucro usados no dashboard e no histórico do produto; vazio usa o perfil padrão de venda direta.
 
+## Estoque
+
+- Contado em **unidades de venda** (não em peças), só em números inteiros. Cada produto tem quantidade atual e mínima; abaixo da mínima aparece o aviso "Baixo" (mínima 0 = sem aviso).
+- Toda mudança gera uma movimentação (`stock_movements`) com o saldo resultante: estoque inicial, entrada, saída, contagem, impressão, estorno, venda e cancelamento no Mercado Livre.
+- Editar o produto sem mexer na quantidade não altera o estoque, mesmo que tenha havido venda com a tela aberta.
+- Saída manual maior que o saldo é recusada. Uma venda do Mercado Livre pode deixar o saldo negativo: significa que vendeu mais do que havia.
+- Kits têm estoque próprio: vender ou lançar um kit não mexe no estoque dos componentes.
+- Produto duplicado começa com estoque zero.
+
+## Impressões
+
+- Cada impressão pertence a um projeto não cancelado e tem status Imprimindo, Impresso, Cancelado ou Falhou. Impresso exige quantas peças boas resultaram.
+- **Lançar no estoque** soma ao produto do projeto as peças ÷ peças por unidade, arredondadas para baixo; a quantidade pode ser ajustada antes. Só pode ser feito uma vez por impressão.
+- Impressão lançada não pode ser editada nem excluída; estorne o lançamento antes. Projeto com impressões não pode ser excluído.
+- Impressões não entram no custo dos projetos nem descontam filamento.
+
+## Mercado Livre
+
+- Uma conta por empresa. Só anúncios **vinculados** a um produto são alterados. Um produto pode ter vários anúncios; em anúncio com variações, o vínculo é por variação.
+- **O Filametris é o principal**: a quantidade dele é enviada ao anúncio. Mudar a quantidade direto no Mercado Livre é desfeito na próxima atualização.
+- Ao vincular, o usuário escolhe se vale a quantidade do anúncio ou a do Filametris. "Vincular por SKU" só vincula quando não há dúvida (produto nunca contado, ou quantidades iguais).
+- Vendas são lidas pelos avisos do Mercado Livre e, por garantia, a cada 5 minutos. Cada pedido desconta uma única vez. Pedidos anteriores ao vínculo são ignorados.
+- Em cada rodada as vendas são lidas antes do envio das quantidades. Se o anúncio tiver menos unidades que o esperado, o envio espera até 3 minutos pelo pedido, para não recolocar à venda uma unidade vendida.
+- Pedido cancelado antes do envio volta ao estoque; depois do envio, não volta (lance a entrada manualmente se a peça retornar).
+- Estoque zero pausa o anúncio (regra do Mercado Livre); ao repor, ele é reativado.
+- Anúncios no **Full** não são sincronizados: o estoque fica no depósito do Mercado Livre.
+- Falha de envio fica registrada no anúncio e é tentada de novo, com intervalo crescente até 1 hora.
+- Os tokens são gravados cifrados; os avisos recebidos não são assinados, então servem só para antecipar a leitura na API.
+
 ## Valores iniciais de uma nova empresa **(implementação)**
 
 Editáveis em Configurações: tarifa de energia R$ 0,95/kWh, mão de obra R$ 25,00/h, taxa de falha 5%, margem 30%, impostos 0%, sem arredondamento, perfil "Venda direta" (taxas zeradas) como padrão. Nenhum perfil de marketplace é criado com taxas fixas no código: o usuário cadastra os seus.

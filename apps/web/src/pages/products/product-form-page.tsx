@@ -51,6 +51,8 @@ function ProductForm({ product }: { product: Product | null }) {
       colorId: product?.colorId ?? '',
       isKit: product?.isKit ?? false,
       piecesPerUnit: product?.piecesPerUnit ?? 1,
+      stockQuantity: Math.max(0, product?.stockQuantity ?? 0),
+      minStock: product?.minStock ?? 0,
       modelUrl: product?.modelUrl ?? '',
       modelAuthor: product?.modelAuthor ?? '',
       licenseType: product?.licenseType ?? '',
@@ -83,9 +85,16 @@ function ProductForm({ product }: { product: Product | null }) {
   ];
   const sku = skuPreview(product, category, color);
 
+  // Read during render: react-hook-form only tracks form state that is subscribed.
+  const stockChanged = !!form.formState.dirtyFields.stockQuantity;
   const onSubmit = form.handleSubmit(async (values) => {
     try {
-      const body = { ...values, components: values.isKit ? values.components : [] };
+      const body = {
+        ...values,
+        components: values.isKit ? values.components : [],
+        // Untouched stock is not sent: a sale may have changed it since the page was opened.
+        stockQuantity: !product || stockChanged ? values.stockQuantity : undefined,
+      };
       const saved = product
         ? await http.put<Product>(`/products/${product.id}`, body)
         : await http.post<Product>('/products', body);
@@ -188,6 +197,47 @@ function ProductForm({ product }: { product: Product | null }) {
                   className="sm:col-span-2 lg:col-span-4"
                 >
                   {(p) => <Textarea {...p} rows={3} {...form.register('description')} />}
+                </Field>
+              </div>
+            </FormSection>
+            <FormSection
+              title="Estoque"
+              description="Em unidades prontas para venda. Vendas e anúncios vinculados do Mercado Livre são atualizados automaticamente."
+            >
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Field
+                  label="Quantidade atual"
+                  error={e.stockQuantity?.message}
+                  hint={
+                    product && product.stockQuantity < 0
+                      ? `Saldo atual: ${product.stockQuantity} (vendeu mais do que havia).`
+                      : undefined
+                  }
+                >
+                  {(p) => (
+                    <Input
+                      {...p}
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      {...form.register('stockQuantity')}
+                    />
+                  )}
+                </Field>
+                <Field
+                  label="Quantidade mínima"
+                  error={e.minStock?.message}
+                  hint="Avisa quando o estoque ficar abaixo. 0 = sem aviso."
+                >
+                  {(p) => (
+                    <Input
+                      {...p}
+                      type="number"
+                      min={0}
+                      inputMode="numeric"
+                      {...form.register('minStock')}
+                    />
+                  )}
                 </Field>
               </div>
             </FormSection>

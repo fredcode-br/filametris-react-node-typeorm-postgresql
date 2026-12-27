@@ -15,6 +15,7 @@ import {
   filamentSchema,
   packagingSchema,
   pricingProfileSchema,
+  printJobSchema,
   printerSchema,
   productCategorySchema,
   productSchema,
@@ -29,6 +30,7 @@ import { register } from '../../modules/auth/auth.service.js';
 import * as expenses from '../../modules/expenses/expenses.service.js';
 import * as filaments from '../../modules/filaments/filaments.service.js';
 import * as packagings from '../../modules/packagings/packagings.service.js';
+import * as printJobs from '../../modules/print-jobs/print-jobs.service.js';
 import * as printers from '../../modules/printers/printers.service.js';
 import * as products from '../../modules/products/products.service.js';
 import * as projects from '../../modules/projects/projects.service.js';
@@ -299,6 +301,8 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
       categoryId: decor,
       colorId: color('BRA'),
       description: 'Vaso decorativo facetado, 10 cm.',
+      stockQuantity: 3,
+      minStock: 5,
       commercialUse: 'yes',
       licenseType: 'Modelo próprio',
     }),
@@ -310,6 +314,8 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
       categoryId: accessories,
       colorId: color('COL'),
       description: 'Chaveiro com nome, duas cores.',
+      stockQuantity: 25,
+      minStock: 10,
       commercialUse: 'yes',
       licenseType: 'Modelo próprio',
     }),
@@ -440,6 +446,15 @@ export async function seedDemo(): Promise<'created' | 'exists'> {
   );
   await projects.finalizeProject(ctx, vaseProject.project.id);
   await projects.finalizeProject(ctx, keyProject.project.id);
+
+  // ─── Prints ────────────────────────────────────────────────────────────────
+  const print = (input: object) => printJobs.createPrintJob(ctx, printJobSchema.parse(input));
+  const vasePrint = { projectId: vaseProject.project.id, printerId: printerA.id };
+  const posted = await print({ ...vasePrint, status: 'done', producedPieces: 1 });
+  await printJobs.postToStock(ctx, posted.id, {});
+  await print({ ...vasePrint, status: 'done', producedPieces: 11 });
+  await print({ ...vasePrint, status: 'failed', notes: 'Descolou da mesa.' });
+  await print({ projectId: keyProject.project.id, status: 'printing' });
 
   // ─── Expenses ──────────────────────────────────────────────────────────────
   await expenses.createRecurrence(
