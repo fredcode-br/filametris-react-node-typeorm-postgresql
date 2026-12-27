@@ -21,6 +21,8 @@ import {
 import { cloneStoredFile, getOwnedFile, serializeFile } from '../files/files.service.js';
 import { ProjectCalculation } from '../projects/project-history.entity.js';
 import { Project } from '../projects/project.entity.js';
+import { notifyStockChanged } from '../stock/stock-events.js';
+import { changeStock, setStock } from '../stock/stock.service.js';
 import { ProductCategory } from './product-category.entity.js';
 import { ProductColor } from './product-color.entity.js';
 import { ProductComponent } from './product-component.entity.js';
@@ -270,6 +272,7 @@ const SORTABLE = {
   sku: 'p.sku',
   category: 'category.name',
   status: 'p.status',
+  stockQuantity: 'p.stockQuantity',
   createdAt: 'p.createdAt',
   updatedAt: 'p.updatedAt',
 };
@@ -287,6 +290,7 @@ export async function listProducts(ctx: RequestContext, q: ProductListQuery) {
     qb.andWhere('p.subcategoryId = :subcategoryId', { subcategoryId: q.subcategoryId });
   if (q.colorId) qb.andWhere('p.colorId = :colorId', { colorId: q.colorId });
   if (q.withoutSku) qb.andWhere('p.sku IS NULL');
+  if (q.lowStock) qb.andWhere('p.minStock > 0 AND p.stockQuantity < p.minStock');
   if (q.isKit !== undefined) qb.andWhere('p.isKit = :isKit', { isKit: q.isKit });
   if (q.status) qb.andWhere('p.status = :status', { status: q.status });
   if (q.search) {
@@ -386,12 +390,13 @@ async function replaceComponents(
 export async function createProduct(ctx: RequestContext, input: Out<typeof productSchema>) {
   const created = await ctx.transaction(async (tx) => {
     await validateProduct(tx, input);
-    const { components, ...data } = input;
+    const { components, stockQuantity, ...data } = input;
     const repo = tx.repo(Product);
     const product = repo.create({ ...data, skuNumber: null });
     await applySku(tx, product, null);
     const saved = await repo.save(product);
     await replaceComponents(tx, saved.id, components);
+    if (stockQuantity) await changeStock(tx, saved.id, stockQuantity, { type: 'initial' });
     return getProduct(tx, saved.id);
   });
   return created;
@@ -406,13 +411,17 @@ export async function updateProduct(
     const repo = tx.repo(Product);
     const p = await repo.getById(id);
     await validateProduct(tx, input, id);
-    const { components, ...data } = input;
+    const { components, stockQuantity, minStock, ...data } = input;
     const previous = { categoryId: p.categoryId, colorId: p.colorId, sku: p.sku };
     Object.assign(p, data);
+    if (minStock !== undefined) p.minStock = minStock;
     await applySku(tx, p, previous);
     await repo.save(p);
     await replaceComponents(tx, id, components);
+    if (stockQuantity !== undefined)
+      await setStock(tx, id, stockQuantity, { type: 'adjustment', notes: 'Edição do cadastro' });
   });
+  if (input.stockQuantity !== undefined) notifyStockChanged(ctx.organizationId);
   // Name or SKU may have changed: rename the product folder (after commit).
   await syncProductFiles(ctx, id);
   return getProduct(ctx, id);
@@ -444,6 +453,7 @@ export async function duplicateProduct(ctx: RequestContext, id: string) {
       name: `${p.name} (cópia)`.slice(0, 120),
       sku: null,
       skuNumber: null,
+      stockQuantity: 0,
       // Each product owns its files (they live in its folder), so files are copied.
       mainImageFileId: p.mainImageFileId ? (await cloneStoredFile(tx, p.mainImageFileId)).id : null,
     });

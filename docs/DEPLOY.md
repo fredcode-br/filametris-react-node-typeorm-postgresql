@@ -25,9 +25,23 @@ O sistema roda em **um serviço** (API e front-end no mesmo endereço, pelo `Doc
 | `CLIENT_IP_HEADER`        | `x-real-ip`                                     | Limite de tentativas de login por cliente           |
 | `ALLOW_REGISTRATION`      | `false` (`true` só para criar a primeira conta) | Qualquer pessoa com o endereço poderia se cadastrar |
 
+Para o Mercado Livre, veja [Mercado Livre](#mercado-livre).
+
 `PORT` é definida pelo Railway.
 
 Não execute os dados demonstrativos (`seeds/demo.js`) em um endereço público: a senha da conta é conhecida.
+
+## Mercado Livre
+
+A integração fica desligada até o servidor ter `ML_CLIENT_ID` e `ML_CLIENT_SECRET`.
+
+1. No [DevCenter](https://developers.mercadolivre.com.br/devcenter), entre com a conta da loja (o aplicativo não pode ser transferido depois) e crie um aplicativo com leitura, escrita e acesso offline.
+2. URI de redirect: `https://<domínio>/api/v1/integrations/mercado-livre/callback`.
+3. Notificações: tópico `orders_v2`, em `https://<domínio>/api/v1/integrations/mercado-livre/notifications`.
+4. Cadastre as duas variáveis no serviço. A chave secreta não vai para o repositório.
+5. No sistema, em Configurações › Integrações, conecte com o administrador da conta, busque os anúncios e vincule-os aos produtos.
+
+Renovar a chave secreta, trocar a senha da conta ou revogar o acesso exige conectar de novo.
 
 ## Limites
 

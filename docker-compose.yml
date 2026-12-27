@@ -50,6 +50,8 @@ services:
       STORAGE_LOCAL_DIR: /app/uploads
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
+      ML_CLIENT_ID: ${ML_CLIENT_ID:-}
+      ML_CLIENT_SECRET: ${ML_CLIENT_SECRET:-}
     volumes:
       - ${FILES_DIR:-./arquivos}:/app/uploads
     ports:

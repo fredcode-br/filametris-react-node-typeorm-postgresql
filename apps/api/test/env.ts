@@ -11,4 +11,8 @@ export function applyTestEnv() {
   process.env.STORAGE_DRIVER = 'local';
   process.env.STORAGE_LOCAL_DIR = path.join(tmpdir(), 'filametris-test-uploads');
   process.env.LOG_LEVEL = 'silent';
+  // Fake Mercado Livre server started by mercado-livre.test.ts.
+  process.env.ML_CLIENT_ID = '123';
+  process.env.ML_CLIENT_SECRET = 'test-ml-secret';
+  process.env.ML_API_URL = 'http://127.0.0.1:4799';
 }

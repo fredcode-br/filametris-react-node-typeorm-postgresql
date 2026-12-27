@@ -92,6 +92,22 @@ export const ALLOWED_MIME_TYPES = {
   product_file: [],
 } as const satisfies Record<FilePurpose, readonly string[]>;
 
+export const PRINT_JOB_STATUSES = ['printing', 'done', 'cancelled', 'failed'] as const;
+export type PrintJobStatus = (typeof PRINT_JOB_STATUSES)[number];
+
+export const STOCK_MOVEMENT_TYPES = [
+  'initial',
+  'in',
+  'out',
+  'adjustment',
+  'print',
+  'print_reversal',
+  'ml_import',
+  'ml_sale',
+  'ml_cancel',
+] as const;
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+
 export const AUDIT_ACTIONS = [
   'create',
   'update',

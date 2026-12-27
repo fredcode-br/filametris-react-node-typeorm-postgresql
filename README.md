@@ -147,6 +147,7 @@ Os testes da API recriam o esquema no banco indicado em `TEST_DATABASE_URL` (pad
 | Filamentos e compras (preço médio ponderado)                                     | Pronto | Pronto |
 | Impressoras (energia, depreciação, manutenção)                                   | Pronto | Pronto |
 | Insumos, unidades e embalagens                                                   | Pronto | Pronto |
+| Estoque de produtos, impressões e sincronização com o Mercado Livre              | Pronto | Pronto |
 | Produtos, kits, imagens e arquivos de impressão                                  | Pronto | Pronto |
 | Parâmetros e perfis de venda                                                     | Pronto | Pronto |
 | Projetos, precificação, simulação e versões                                      | Pronto | Pronto |

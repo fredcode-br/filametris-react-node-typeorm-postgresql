@@ -54,6 +54,12 @@ const envSchema = z.object({
   /** "json" only logs e-mails (tests/CI). */
   MAIL_TRANSPORT: z.enum(['smtp', 'json']).default('smtp'),
 
+  /** Mercado Livre application (developers.mercadolivre.com.br). Empty = integration disabled. */
+  ML_CLIENT_ID: z.string().optional(),
+  ML_CLIENT_SECRET: z.string().optional(),
+  ML_AUTH_URL: z.url().default('https://auth.mercadolivre.com.br'),
+  ML_API_URL: z.url().default('https://api.mercadolibre.com'),
+
   RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).default(20),
   RECURRENCE_HORIZON_DAYS: z.coerce.number().int().min(7).max(366).default(90),
 });

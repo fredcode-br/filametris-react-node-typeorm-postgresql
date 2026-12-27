@@ -11,6 +11,7 @@ import {
   RefreshCw,
   RotateCcw,
   Trash2,
+  Layers,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -135,6 +136,13 @@ export default function ProjectDetailPage() {
               <Button variant="outline" asChild>
                 <Link to={`/projetos/${p.id}/editar`}>
                   <Pencil /> Editar
+                </Link>
+              </Button>
+            )}
+            {p.status !== 'cancelled' && (
+              <Button variant="outline" asChild>
+                <Link to={`/impressoes?projeto=${p.id}`}>
+                  <Layers /> Lançar impressão
                 </Link>
               </Button>
             )}

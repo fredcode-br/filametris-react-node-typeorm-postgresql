@@ -14,6 +14,11 @@ import { Organization } from '../modules/organizations/organization.entity.js';
 import { PackagingItem } from '../modules/packagings/packaging-item.entity.js';
 import { Packaging } from '../modules/packagings/packaging.entity.js';
 import { Printer } from '../modules/printers/printer.entity.js';
+import { MlConnection } from '../modules/mercado-livre/ml-connection.entity.js';
+import { MlListing } from '../modules/mercado-livre/ml-listing.entity.js';
+import { MlOrderItem } from '../modules/mercado-livre/ml-order-item.entity.js';
+import { PrintJob } from '../modules/print-jobs/print-job.entity.js';
+import { StockMovement } from '../modules/stock/stock-movement.entity.js';
 import { ProductCategory } from '../modules/products/product-category.entity.js';
 import { ProductColor } from '../modules/products/product-color.entity.js';
 import { ProductComponent } from '../modules/products/product-component.entity.js';
@@ -77,4 +82,9 @@ export const entities = [
   ProjectAdditionalCost,
   ProjectCalculation,
   ProjectVersion,
+  PrintJob,
+  StockMovement,
+  MlConnection,
+  MlListing,
+  MlOrderItem,
 ];

@@ -23,6 +23,7 @@ import {
   Stat,
   StatusBadge,
 } from '@/components/page';
+import { StockValue } from '@/components/stock-value';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +41,7 @@ import { errorMessage, http } from '@/lib/api';
 import { formatBytes, formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { COMMERCIAL_USE_LABELS, PRODUCT_STATUS, PROJECT_STATUS } from '@/lib/labels';
 import { useAction, useDetail } from '@/lib/queries';
+import { StockTab } from './stock-tab';
 import type { Product, ProductFile, ProductHistoryEntry, Project } from '@/lib/types';
 
 export default function ProductDetailPage() {
@@ -87,6 +89,11 @@ export default function ProductDetailPage() {
                 <Stat
                   label="Status"
                   value={<StatusBadge map={PRODUCT_STATUS} value={p.status} />}
+                />
+                <Stat
+                  label="Estoque"
+                  value={<StockValue product={p} />}
+                  hint={p.minStock > 0 ? `Mínimo: ${p.minStock}` : undefined}
                 />
                 <Stat label="Peças por unidade" value={p.piecesPerUnit} />
                 <Stat label="Uso comercial" value={COMMERCIAL_USE_LABELS[p.commercialUse]} />
@@ -174,11 +181,15 @@ export default function ProductDetailPage() {
           <Tabs defaultValue="history">
             <TabsList>
               <TabsTrigger value="history">Custos e preços</TabsTrigger>
+              <TabsTrigger value="stock">Estoque</TabsTrigger>
               <TabsTrigger value="projects">Projetos</TabsTrigger>
               <TabsTrigger value="files">Arquivos de impressão</TabsTrigger>
             </TabsList>
             <TabsContent value="history">
               <HistoryTab productId={p.id} />
+            </TabsContent>
+            <TabsContent value="stock">
+              <StockTab product={p} />
             </TabsContent>
             <TabsContent value="projects">
               <ProjectsTab productId={p.id} />

@@ -22,6 +22,9 @@ import {
   skuCode,
 } from '../primitives.js';
 
+/** Highest quantity accepted by Mercado Livre listings. */
+export const MAX_STOCK = 99_999;
+
 /** Main categories need a unique 3-letter code (used in SKUs); subcategories have none. */
 export const productCategorySchema = z
   .object({
@@ -42,6 +45,18 @@ export const productColorSchema = z.object({
   hexColor: hexColor(),
 });
 export type ProductColorInput = z.input<typeof productColorSchema>;
+
+/** Whole units in stock. Empty = not informed (the current value is kept). */
+const optionalStock = () =>
+  z.preprocess(
+    (v) => (v === '' || v === null ? undefined : v),
+    z.coerce
+      .number({ error: 'Informe um número inteiro.' })
+      .int('Informe um número inteiro.')
+      .min(0, 'O valor não pode ser negativo.')
+      .max(MAX_STOCK, `O valor máximo é ${MAX_STOCK}.`)
+      .optional(),
+  );
 
 const requiredUuid = (message: string) =>
   z.preprocess((v) => (v === '' || v === null ? undefined : v), z.uuid({ error: message }));
@@ -68,6 +83,10 @@ export const productSchema = z
       .min(1, 'Mínimo 1.')
       .max(10000)
       .default(1),
+    /** Sellable units. Send only when the user changed it: sales may change it meanwhile. */
+    stockQuantity: optionalStock(),
+    /** Low-stock alert below this quantity (0 = no alert). */
+    minStock: optionalStock(),
     modelUrl: optionalUrl(),
     modelAuthor: optionalText(120),
     licenseType: optionalText(80),
@@ -114,6 +133,8 @@ export const productListQuerySchema = listQuerySchema.extend({
   colorId: z.uuid().optional(),
   /** Products created before SKUs were mandatory and still without one. */
   withoutSku: booleanish().optional(),
+  /** Only products below their minimum stock. */
+  lowStock: booleanish().optional(),
   isKit: booleanish().optional(),
   status: z.enum(PRODUCT_STATUSES).optional(),
 });

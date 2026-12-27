@@ -6,6 +6,7 @@ import { StoredImage } from '@/components/files';
 import { ArchivedToggle, Pagination, SearchInput } from '@/components/list-controls';
 import { EmptyState, ErrorState, LoadingRows, PageHeader, StatusBadge } from '@/components/page';
 import { ColorSwatch } from '@/components/colors-manager';
+import { StockValue } from '@/components/stock-value';
 import { RowActions } from '@/components/row-actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ export default function ProductsPage() {
   const [archived, setArchived] = useState(false);
   const [page, setPage] = useState(1);
   const [withoutSku, setWithoutSku] = useState(false);
+  const [lowStock, setLowStock] = useState(false);
   const categories = useProductCategories();
   const debounced = useDebounced(search);
   const { data, isLoading, error, refetch } = useList<Product>('products', {
@@ -35,11 +37,14 @@ export default function ProductsPage() {
     isKit: kind === '' ? undefined : kind === 'kit',
     archived,
     withoutSku: withoutSku || undefined,
+    lowStock: lowStock || undefined,
     page,
   });
   // Products saved before category and color were required (they still have no SKU).
   const missing = useList<Product>('products', { withoutSku: true, archived: false, pageSize: 1 });
   const missingCount = missing.data?.meta.total ?? 0;
+  const low = useList<Product>('products', { lowStock: true, archived: false, pageSize: 1 });
+  const lowCount = low.data?.meta.total ?? 0;
   const invalidate = ['products', 'dashboard'];
   const duplicate = useAction((id: string) => http.post<Product>(`/products/${id}/duplicate`), {
     invalidate,
@@ -87,6 +92,26 @@ export default function ProductsPage() {
             }}
           >
             {withoutSku ? 'Mostrar todos' : 'Ver produtos sem SKU'}
+          </Button>
+        </div>
+      )}
+      {(lowCount > 0 || lowStock) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          <span>
+            {lowCount === 1
+              ? '1 produto está abaixo do estoque mínimo.'
+              : `${lowCount} produtos estão abaixo do estoque mínimo.`}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="sm:ml-auto"
+            onClick={() => {
+              setLowStock(!lowStock);
+              setPage(1);
+            }}
+          >
+            {lowStock ? 'Mostrar todos' : 'Ver estoque baixo'}
           </Button>
         </div>
       )}
@@ -166,6 +191,7 @@ export default function ProductsPage() {
                   <TH>SKU</TH>
                   <TH>Categoria</TH>
                   <TH>Cor</TH>
+                  <TH className="text-right">Estoque</TH>
                   <TH>Status</TH>
                   <TH />
                 </TR>
@@ -209,6 +235,9 @@ export default function ProductsPage() {
                       ) : (
                         '—'
                       )}
+                    </TD>
+                    <TD label="Estoque" className="tabular text-right">
+                      <StockValue product={p} />
                     </TD>
                     <TD label="Status">
                       <StatusBadge map={PRODUCT_STATUS} value={p.status} />
