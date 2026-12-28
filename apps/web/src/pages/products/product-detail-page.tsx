@@ -41,6 +41,7 @@ import { errorMessage, http } from '@/lib/api';
 import { formatBytes, formatDate, formatDateTime, formatMoney, formatNumber } from '@/lib/format';
 import { COMMERCIAL_USE_LABELS, PRODUCT_STATUS, PROJECT_STATUS } from '@/lib/labels';
 import { useAction, useDetail } from '@/lib/queries';
+import { ProductLabelButton } from './label-dialog';
 import { StockTab } from './stock-tab';
 import type { Product, ProductFile, ProductHistoryEntry, Project } from '@/lib/types';
 
@@ -64,6 +65,7 @@ export default function ProductDetailPage() {
           .join(' · ')}
         actions={
           <>
+            <ProductLabelButton product={p} />
             <Button variant="outline" asChild>
               <Link to={`/produtos/${p.id}/editar`}>
                 <Pencil /> Editar
