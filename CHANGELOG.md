@@ -24,6 +24,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Dados demonstrativos (`pnpm db:seed`): conta demo@filametris.app com empresa identificada como fictícia.
 - Imagem Docker do front-end (nginx) no Docker Compose, em http://localhost:8080.
 
+- Página do produto: **Imprimir etiqueta** gera a etiqueta térmica de 50 × 20 mm com nome e SKU, com prévia, quebra de linha ajustável e quantidade.
 - Estoque de produtos com quantidade atual e mínima, aviso de estoque baixo e histórico de movimentações.
 - Seção Impressões: cada impressão de um projeto com status, peças que resultaram e lançamento no estoque (com estorno).
 - Integração com o Mercado Livre em Configurações › Integrações: vendas descontam do estoque, e mudanças de estoque atualizam os anúncios vinculados. Migração `StockPrintsMercadoLivre`.
