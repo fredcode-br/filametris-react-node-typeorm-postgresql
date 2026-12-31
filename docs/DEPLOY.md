@@ -25,7 +25,7 @@ O sistema roda em **um serviço** (API e front-end no mesmo endereço, pelo `Doc
 | `CLIENT_IP_HEADER`        | `x-real-ip`                                     | Limite de tentativas de login por cliente           |
 | `ALLOW_REGISTRATION`      | `false` (`true` só para criar a primeira conta) | Qualquer pessoa com o endereço poderia se cadastrar |
 
-Para o Mercado Livre, veja [Mercado Livre](#mercado-livre).
+Para as lojas, veja [Mercado Livre](#mercado-livre) e [Shopee](#shopee).
 
 `PORT` é definida pelo Railway.
 
@@ -42,6 +42,21 @@ A integração fica desligada até o servidor ter `ML_CLIENT_ID` e `ML_CLIENT_SE
 5. No sistema, em Configurações › Integrações, conecte com o administrador da conta, busque os anúncios e vincule-os aos produtos.
 
 Renovar a chave secreta, trocar a senha da conta ou revogar o acesso exige conectar de novo.
+
+## Shopee
+
+A integração fica desligada até o servidor ter `SHOPEE_PARTNER_ID` e `SHOPEE_PARTNER_KEY`.
+
+1. Na [Shopee Open Platform](https://open.shopee.com), crie uma conta de desenvolvedor do tipo Shopee Seller › Registered Business Seller. No Brasil, a [Shopee exige](https://open.shopee.com/developer-guide/12) CNPJ e ao menos 1 pedido nos últimos 30 dias; a análise leva até 3 dias úteis.
+2. No Console, crie um aplicativo com acesso a produtos e pedidos e peça a publicação (Go Live).
+3. Live Redirect URL Domain: `https://<domínio>`. O retorno é `https://<domínio>/api/v1/integrations/shopee/callback`.
+4. Push Mechanism: ative `order_status_push`, em `https://<domínio>/api/v1/integrations/shopee/notifications`.
+5. Cadastre o Live Partner ID e a Live Partner Key nas duas variáveis. A chave não vai para o repositório.
+6. No sistema, em Configurações › Integrações, conecte a loja, busque os anúncios e vincule-os aos produtos.
+
+A Live Partner Key vence a cada 180 dias: gere outra no Console e atualize a variável, sem conectar de novo. Para usar outra conta de desenvolvedor, troque as duas variáveis e conecte a mesma loja; os vínculos continuam. Trocar `JWT_ACCESS_SECRET` também exige conectar de novo, porque os tokens são cifrados com ela.
+
+Para testar no ambiente de testes da Shopee, defina também `SHOPEE_AUTH_URL=https://open.sandbox.test-stable.shopee.com.br` e `SHOPEE_API_URL=https://openplatform.sandbox.test-stable.shopee.sg`.
 
 ## Limites
 

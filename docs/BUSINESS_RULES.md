@@ -83,9 +83,9 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 ## Estoque
 
 - Contado em **unidades de venda** (não em peças), só em números inteiros. Cada produto tem quantidade atual e mínima; abaixo da mínima aparece o aviso "Baixo" (mínima 0 = sem aviso).
-- Toda mudança gera uma movimentação (`stock_movements`) com o saldo resultante: estoque inicial, entrada, saída, contagem, impressão, estorno, venda e cancelamento no Mercado Livre.
+- Toda mudança gera uma movimentação (`stock_movements`) com o saldo resultante: estoque inicial, entrada, saída, contagem, impressão, estorno, venda e cancelamento no Mercado Livre e na Shopee.
 - Editar o produto sem mexer na quantidade não altera o estoque, mesmo que tenha havido venda com a tela aberta.
-- Saída manual maior que o saldo é recusada. Uma venda do Mercado Livre pode deixar o saldo negativo: significa que vendeu mais do que havia.
+- Saída manual maior que o saldo é recusada. Uma venda do Mercado Livre ou da Shopee pode deixar o saldo negativo: significa que vendeu mais do que havia.
 - Kits têm estoque próprio: vender ou lançar um kit não mexe no estoque dos componentes.
 - Produto duplicado começa com estoque zero.
 
@@ -108,6 +108,23 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 - Anúncios no **Full** não são sincronizados: o estoque fica no depósito do Mercado Livre.
 - Falha de envio fica registrada no anúncio e é tentada de novo, com intervalo crescente até 1 hora.
 - Os tokens são gravados cifrados; os avisos recebidos não são assinados, então servem só para antecipar a leitura na API.
+
+## Shopee
+
+Valem as regras do Mercado Livre (vínculo, Filametris como principal, espera pelo pedido, novas tentativas), com estas diferenças:
+
+- Uma loja por empresa. Trocar o aplicativo da Shopee (`SHOPEE_PARTNER_ID`) exige conectar de novo; se a loja for a mesma, os vínculos continuam e as vendas do intervalo são lidas. Conectar outra loja apaga os vínculos da anterior.
+- A Shopee separa a unidade assim que o pedido é feito, então pedidos ainda não pagos também descontam. Se o pagamento não vier, a Shopee cancela o pedido e a unidade volta.
+- Cancelamento de parte de um pedido devolve só as unidades canceladas. Depois da coleta, nada volta sozinho.
+- Estoque zero deixa o anúncio esgotado, sem pausá-lo.
+- A Shopee não aceita quantidade menor que a reservada para uma promoção. O aviso aparece no anúncio até a promoção ser reduzida ou terminar.
+- Não são sincronizados: anúncios com estoque no depósito da Shopee e anúncios com estoque em mais de um depósito.
+- A autorização da loja vale no máximo 365 dias, e a chave do aplicativo, 180. A data da autorização aparece em Integrações.
+- Dados do comprador não são pedidos à Shopee.
+
+### Produto nas duas lojas
+
+O estoque é um só. Uma venda em uma loja é enviada à outra na rodada seguinte, em segundos quando o aviso do pedido chega e em até cerca de 5 minutos quando ele se perde. Nesse intervalo, a última unidade pode ser vendida nas duas; o saldo então fica negativo.
 
 ## Valores iniciais de uma nova empresa **(implementação)**
 

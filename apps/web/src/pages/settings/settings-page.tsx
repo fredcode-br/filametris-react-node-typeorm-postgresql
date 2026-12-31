@@ -53,7 +53,8 @@ import {
   useSettings,
   useUnits,
 } from '@/lib/queries';
-import { MercadoLivreTab } from './mercado-livre-tab';
+import { SalesChannelSection } from './sales-channel-section';
+import { SALES_CHANNELS } from './sales-channels';
 import type { FilamentMaterial, PricingProfile, PricingSettings, Unit } from '@/lib/types';
 
 const TABS = ['params', 'profiles', 'units', 'materials', 'categories', 'integracoes'];
@@ -80,7 +81,11 @@ export default function SettingsPage() {
           <TabsTrigger value="integracoes">Integrações</TabsTrigger>
         </TabsList>
         <TabsContent value="integracoes">
-          <MercadoLivreTab />
+          <div className="grid gap-6">
+            {SALES_CHANNELS.map((channel) => (
+              <SalesChannelSection key={channel.key} channel={channel} />
+            ))}
+          </div>
         </TabsContent>
         <TabsContent value="params">
           <ParametersTab />

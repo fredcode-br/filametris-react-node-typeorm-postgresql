@@ -9,7 +9,7 @@ import { Product } from '../products/product.entity.js';
 @Index(['productId', 'createdAt'])
 @Check(
   'chk_stock_movement_type',
-  `"type" IN ('initial','in','out','adjustment','print','print_reversal','ml_import','ml_sale','ml_cancel')`,
+  `"type" IN ('initial','in','out','adjustment','print','print_reversal','ml_import','ml_sale','ml_cancel','shopee_import','shopee_sale','shopee_cancel')`,
 )
 export class StockMovement extends TenantEntity {
   @Column({ type: 'uuid' })
@@ -42,6 +42,10 @@ export class StockMovement extends TenantEntity {
   /** Mercado Livre order id. */
   @Column({ type: 'varchar', length: 30, nullable: true })
   mlOrderId: string | null;
+
+  /** Shopee order number (order_sn). */
+  @Column({ type: 'varchar', length: 30, nullable: true })
+  shopeeOrderSn: string | null;
 
   @Column({ type: 'uuid', nullable: true })
   createdBy: string | null;

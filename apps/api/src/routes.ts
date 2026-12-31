@@ -11,6 +11,7 @@ import { projectsRouter } from './modules/projects/projects.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
 import { mercadoLivreRouter } from './modules/mercado-livre/mercado-livre.routes.js';
 import { printJobsRouter } from './modules/print-jobs/print-jobs.routes.js';
+import { shopeeRouter } from './modules/shopee/shopee.routes.js';
 import { stockRouter } from './modules/stock/stock.routes.js';
 import { suppliesRouter } from './modules/supplies/supplies.routes.js';
 import { unitsRouter } from './modules/units/units.routes.js';
@@ -33,6 +34,7 @@ export function buildApiRouter(): Router {
     stockRouter,
     printJobsRouter,
     mercadoLivreRouter,
+    shopeeRouter,
     dashboardRouter,
   ]) {
     router.use(r);

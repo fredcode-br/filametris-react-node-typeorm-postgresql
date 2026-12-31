@@ -16,6 +16,7 @@ export interface MovementInfo {
   notes?: string | null;
   printJobId?: string | null;
   mlOrderId?: string | null;
+  shopeeOrderSn?: string | null;
 }
 
 async function recordMovement(
@@ -35,15 +36,17 @@ async function recordMovement(
       notes: info.notes ?? null,
       printJobId: info.printJobId ?? null,
       mlOrderId: info.mlOrderId ?? null,
+      shopeeOrderSn: info.shopeeOrderSn ?? null,
       createdBy: tx.userId || null,
     }),
   );
-  // Linked listings are updated by the Mercado Livre worker.
-  await tx.manager.query(
-    `UPDATE "ml_listings" SET "push_pending" = true, "attempts" = 0, "next_attempt_at" = NULL
-     WHERE "product_id" = $1 AND "organization_id" = $2`,
-    [productId, tx.organizationId],
-  );
+  // Linked listings are updated by the worker of each sales channel.
+  for (const table of ['ml_listings', 'shopee_listings'])
+    await tx.manager.query(
+      `UPDATE "${table}" SET "push_pending" = true, "attempts" = 0, "next_attempt_at" = NULL
+       WHERE "product_id" = $1 AND "organization_id" = $2`,
+      [productId, tx.organizationId],
+    );
 }
 
 /**

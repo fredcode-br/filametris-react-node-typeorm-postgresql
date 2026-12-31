@@ -105,6 +105,9 @@ export const STOCK_MOVEMENT_TYPES = [
   'ml_import',
   'ml_sale',
   'ml_cancel',
+  'shopee_import',
+  'shopee_sale',
+  'shopee_cancel',
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 

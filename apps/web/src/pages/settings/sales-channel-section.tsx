@@ -1,6 +1,5 @@
-import type { MlLinkSource } from '@filametris/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, ExternalLink, Link2, Link2Off, RefreshCw, Store } from 'lucide-react';
+import { Link2, Link2Off, RefreshCw, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
@@ -22,63 +21,65 @@ import { NativeSelect } from '@/components/ui/input';
 import { TBody, TD, TH, THead, TR, Table } from '@/components/ui/misc';
 import { http } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { formatDateTime, formatNumber } from '@/lib/format';
-import { ML_LISTING_STATUS } from '@/lib/labels';
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { LISTING_STATUS } from '@/lib/labels';
 import { useAction, useProductOptions } from '@/lib/queries';
-import type { MlListing, MlStatus } from '@/lib/types';
+import type { ChannelListing, ChannelStatus } from '@/lib/types';
+import { type SalesChannel, SetupSteps } from './sales-channels';
 
-const BASE = '/integrations/mercado-livre';
-const INVALIDATE = ['ml-status', 'ml-listings', 'products'];
+const invalidates = (channel: SalesChannel) => [
+  `${channel.key}-status`,
+  `${channel.key}-listings`,
+  'products',
+];
 
-/** Results of the authorization, sent back by the API in the address (?ml=). */
-const OUTCOMES: Record<string, string> = {
-  expired: 'A autorização expirou. Tente conectar de novo.',
-  denied: 'A autorização não foi concluída no Mercado Livre.',
-  in_use: 'Esta conta do Mercado Livre já está conectada a outra empresa.',
-  failed: 'O Mercado Livre recusou a conexão. Confira os dados do aplicativo e tente de novo.',
-};
-
-export function MercadoLivreTab() {
+/** Connection and listings of one sales channel (Mercado Livre, Shopee). */
+export function SalesChannelSection({ channel }: { channel: SalesChannel }) {
   const [params, setParams] = useSearchParams();
-  const outcome = params.get('ml');
+  // Result of the authorization, sent back by the API in the address (?ml=, ?shopee=).
+  const outcome = params.get(channel.key);
   useEffect(() => {
     if (!outcome) return;
-    if (outcome === 'conectado') toast.success('Conta do Mercado Livre conectada.', { id: 'ml' });
-    else toast.error(OUTCOMES[outcome] ?? OUTCOMES.failed, { id: 'ml' });
+    if (outcome === 'conectado')
+      toast.success(`${channel.account.connected}.`, { id: channel.key });
+    else toast.error(channel.outcomes[outcome] ?? channel.outcomes.failed, { id: channel.key });
     setParams({ aba: 'integracoes' }, { replace: true });
-  }, [outcome, setParams]);
+  }, [channel, outcome, setParams]);
 
   const { data, error, refetch } = useQuery({
-    queryKey: ['ml-status'],
-    queryFn: () => http.get<MlStatus>(BASE),
+    queryKey: [`${channel.key}-status`],
+    queryFn: () => http.get<ChannelStatus>(channel.base),
   });
   if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (!data) return <LoadingRows rows={4} />;
   return (
-    <div className="grid gap-6">
-      <ConnectionCard status={data} />
-      {data.connection?.status === 'active' && <ListingsCard />}
-    </div>
+    <>
+      <ConnectionCard channel={channel} status={data} />
+      {data.connection?.status === 'active' && <ListingsCard channel={channel} />}
+    </>
   );
 }
 
-function ConnectionCard({ status }: { status: MlStatus }) {
+function ConnectionCard({ channel, status }: { channel: SalesChannel; status: ChannelStatus }) {
   const confirm = useConfirm();
   const { organization } = useAuth();
   const canEdit = organization?.role === 'owner' || organization?.role === 'admin';
-  const connect = useAction(() => http.post<{ url: string }>(`${BASE}/connect`), {
+  const connect = useAction(() => http.post<{ url: string }>(`${channel.base}/connect`), {
     onSuccess: ({ url }) => window.location.assign(url),
   });
-  const sync = useAction(() => http.post(`${BASE}/sync`), {
-    invalidate: INVALIDATE,
+  const sync = useAction(() => http.post(`${channel.base}/sync`), {
+    invalidate: invalidates(channel),
     success: 'Sincronização concluída.',
   });
-  const pause = useAction((syncEnabled: boolean) => http.put(`${BASE}/settings`, { syncEnabled }), {
-    invalidate: INVALIDATE,
-  });
-  const disconnect = useAction(() => http.delete(BASE), {
-    invalidate: INVALIDATE,
-    success: 'Conta desconectada.',
+  const pause = useAction(
+    (syncEnabled: boolean) => http.put(`${channel.base}/settings`, { syncEnabled }),
+    {
+      invalidate: invalidates(channel),
+    },
+  );
+  const disconnect = useAction(() => http.delete(channel.base), {
+    invalidate: invalidates(channel),
+    success: `${channel.account.disconnected}.`,
   });
   const c = status.connection;
 
@@ -86,7 +87,7 @@ function ConnectionCard({ status }: { status: MlStatus }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <Store className="size-4" /> Mercado Livre
+          <Store className="size-4" /> {channel.name}
           {c?.status === 'active' && (
             <Badge variant={c.syncEnabled ? 'success' : 'warning'}>
               {c.syncEnabled ? 'Conectado' : 'Pausado'}
@@ -95,31 +96,37 @@ function ConnectionCard({ status }: { status: MlStatus }) {
           {c?.status === 'reauth_required' && <Badge variant="destructive">Reconectar</Badge>}
         </CardTitle>
         <CardDescription>
-          O estoque do Filametris é o principal: vendas do Mercado Livre dão baixa aqui, e cada
+          O estoque do Filametris é o principal: vendas {channel.from} dão baixa aqui, e cada
           mudança de estoque atualiza os anúncios vinculados.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 text-sm">
         {!status.configured ? (
-          <SetupSteps status={status} />
+          <SetupSteps channel={channel} status={status} />
         ) : !c ? (
           <div>
             <Button
               disabled={!canEdit || connect.isPending}
               onClick={() => connect.mutate(undefined)}
             >
-              <Link2 /> Conectar conta
+              <Link2 /> {channel.account.connect}
             </Button>
           </div>
         ) : (
           <>
             <p>
-              Conta <strong>{c.nickname}</strong>
+              {channel.account.label} <strong>{c.nickname}</strong>
               <span className="text-muted-foreground">
                 {' '}
                 · última sincronização: {formatDateTime(c.lastSyncAt, 'ainda não houve')}
               </span>
             </p>
+            {c.authorizationExpiresAt && (
+              <p className="text-muted-foreground">
+                Autorização válida até {formatDate(c.authorizationExpiresAt)}. Depois, conecte
+                novamente.
+              </p>
+            )}
             {c.lastError && <p className="text-destructive">{c.lastError}</p>}
             <div className="flex flex-wrap gap-2">
               {c.status === 'reauth_required' ? (
@@ -156,9 +163,9 @@ function ConnectionCard({ status }: { status: MlStatus }) {
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: 'Desconectar o Mercado Livre?',
+                        title: `Desconectar ${channel.the}?`,
                         description:
-                          'O estoque deixa de ser sincronizado. Os vínculos ficam guardados para quando você conectar a mesma conta.',
+                          'O estoque deixa de ser sincronizado. Os vínculos ficam guardados para quando você conectar de novo.',
                         confirmLabel: 'Desconectar',
                         destructive: true,
                       })
@@ -177,75 +184,28 @@ function ConnectionCard({ status }: { status: MlStatus }) {
   );
 }
 
-function CopyValue({ value }: { value: string }) {
-  return (
-    <button
-      type="button"
-      title="Copiar"
-      className="mt-1 flex w-full items-start gap-1.5 rounded-md bg-muted px-2 py-1.5 text-left font-mono text-xs break-all hover:bg-muted/70"
-      onClick={() => {
-        void navigator.clipboard?.writeText(value);
-        toast.success('Copiado.');
-      }}
-    >
-      <Copy className="mt-0.5 size-3.5 shrink-0" /> {value}
-    </button>
-  );
-}
-
-function SetupSteps({ status }: { status: MlStatus }) {
-  return (
-    <ol className="grid list-decimal gap-3 pl-5">
-      <li>
-        Entre no{' '}
-        <a
-          href="https://developers.mercadolivre.com.br/devcenter"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          DevCenter do Mercado Livre <ExternalLink className="size-3.5" />
-        </a>{' '}
-        com a conta da loja e crie um aplicativo, com permissão de leitura e escrita e acesso
-        offline (refresh token).
-      </li>
-      <li>
-        Em URI de redirect, informe:
-        <CopyValue value={status.redirectUri} />
-      </li>
-      <li>
-        Em notificações, marque o tópico <code>orders_v2</code> e informe:
-        <CopyValue value={status.notificationsUrl} />
-      </li>
-      <li>
-        Cadastre o ID e a chave secreta do aplicativo nas variáveis <code>ML_CLIENT_ID</code> e{' '}
-        <code>ML_CLIENT_SECRET</code> do servidor. Depois, volte aqui para conectar a conta.
-      </li>
-    </ol>
-  );
-}
-
-function ListingsCard() {
-  const [linking, setLinking] = useState<MlListing | null>(null);
+function ListingsCard({ channel }: { channel: SalesChannel }) {
+  const [linking, setLinking] = useState<ChannelListing | null>(null);
   const { data, error, refetch } = useQuery({
-    queryKey: ['ml-listings', 'all'],
-    queryFn: async () => (await http.get<{ data: MlListing[] }>(`${BASE}/listings`)).data,
+    queryKey: [`${channel.key}-listings`, 'all'],
+    queryFn: async () =>
+      (await http.get<{ data: ChannelListing[] }>(`${channel.base}/listings`)).data,
   });
-  const refresh = useAction(() => http.post(`${BASE}/listings/refresh`), {
-    invalidate: INVALIDATE,
+  const refresh = useAction(() => http.post(`${channel.base}/listings/refresh`), {
+    invalidate: invalidates(channel),
     success: 'Anúncios atualizados.',
   });
   const linkAll = useAction(
-    () => http.post<{ linked: number; skipped: number }>(`${BASE}/listings/link-by-sku`),
+    () => http.post<{ linked: number; skipped: number }>(`${channel.base}/listings/link-by-sku`),
     {
-      invalidate: INVALIDATE,
+      invalidate: invalidates(channel),
       success: (r) =>
         `${r.linked} ${r.linked === 1 ? 'anúncio vinculado' : 'anúncios vinculados'}.` +
         (r.skipped ? ` ${r.skipped} com quantidades diferentes: vincule um a um.` : ''),
     },
   );
-  const unlink = useAction((id: string) => http.delete(`${BASE}/listings/${id}/product`), {
-    invalidate: INVALIDATE,
+  const unlink = useAction((id: string) => http.delete(`${channel.base}/listings/${id}/product`), {
+    invalidate: invalidates(channel),
     success: 'Anúncio desvinculado. O estoque dele não muda mais por aqui.',
   });
   const suggestions = data?.filter((l) => l.suggestedProduct && !l.isFull).length ?? 0;
@@ -253,7 +213,7 @@ function ListingsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Anúncios</CardTitle>
+        <CardTitle>Anúncios {channel.at}</CardTitle>
         <CardDescription>
           Só anúncios vinculados a um produto são sincronizados. Os demais não são alterados.
         </CardDescription>
@@ -286,7 +246,7 @@ function ListingsCard() {
           <EmptyState
             icon={Store}
             title="Nenhum anúncio carregado"
-            description='Clique em "Buscar anúncios" para trazer os anúncios da sua conta.'
+            description='Clique em "Buscar anúncios" para trazer os seus anúncios.'
           />
         ) : (
           <Table stack>
@@ -322,10 +282,12 @@ function ListingsCard() {
                     {l.sku ?? '—'}
                   </TD>
                   <TD label="Status">
-                    <StatusBadge map={ML_LISTING_STATUS} value={l.status} />
+                    <StatusBadge map={LISTING_STATUS} value={l.status} />
                   </TD>
                   <TD label="No anúncio" className="tabular text-right">
-                    {l.pushPending && l.productId ? 'Atualizando…' : formatNumber(l.mlQuantity, 0)}
+                    {l.pushPending && l.productId
+                      ? 'Atualizando…'
+                      : formatNumber(l.remoteQuantity, 0)}
                   </TD>
                   <TD label="Produto">
                     {l.product ? (
@@ -333,7 +295,7 @@ function ListingsCard() {
                         {l.product.name}
                       </Link>
                     ) : l.isFull ? (
-                      <span className="text-muted-foreground">Estoque no Full</span>
+                      <span className="text-muted-foreground">{channel.fullLabel}</span>
                     ) : l.suggestedProduct ? (
                       <span className="text-muted-foreground">
                         Sugestão: {l.suggestedProduct.name}
@@ -372,23 +334,37 @@ function ListingsCard() {
       </CardContent>
       <Dialog open={!!linking} onOpenChange={(o) => !o && setLinking(null)}>
         <DialogContent className="max-w-md">
-          {linking && <LinkForm listing={linking} onDone={() => setLinking(null)} />}
+          {linking && (
+            <LinkForm channel={channel} listing={linking} onDone={() => setLinking(null)} />
+          )}
         </DialogContent>
       </Dialog>
     </Card>
   );
 }
 
-function LinkForm({ listing, onDone }: { listing: MlListing; onDone: () => void }) {
+function LinkForm({
+  channel,
+  listing,
+  onDone,
+}: {
+  channel: SalesChannel;
+  listing: ChannelListing;
+  onDone: () => void;
+}) {
   const products = useProductOptions();
   const [productId, setProductId] = useState(listing.suggestedProduct?.id ?? '');
-  const [source, setSource] = useState<MlLinkSource>('mercado_livre');
+  const [source, setSource] = useState<'listing' | 'filametris'>('listing');
   const product =
     products.data?.find((p) => p.id === productId) ??
     (listing.suggestedProduct?.id === productId ? listing.suggestedProduct : null);
   const link = useAction(
-    () => http.put(`${BASE}/listings/${listing.id}/product`, { productId, source }),
-    { invalidate: INVALIDATE, success: 'Anúncio vinculado.', onSuccess: onDone },
+    () =>
+      http.put(`${channel.base}/listings/${listing.id}/product`, {
+        productId,
+        source: source === 'listing' ? channel.listingSource : source,
+      }),
+    { invalidate: invalidates(channel), success: 'Anúncio vinculado.', onSuccess: onDone },
   );
   return (
     <form
@@ -423,7 +399,7 @@ function LinkForm({ listing, onDone }: { listing: MlListing; onDone: () => void 
           hint={
             source === 'filametris'
               ? product.stockQuantity <= 0
-                ? 'Com estoque zero, o Mercado Livre pausa o anúncio.'
+                ? channel.zeroStockHint
                 : 'O anúncio passa a ter a quantidade do Filametris.'
               : 'O estoque do produto passa a ter a quantidade do anúncio.'
           }
@@ -432,11 +408,9 @@ function LinkForm({ listing, onDone }: { listing: MlListing; onDone: () => void 
             <NativeSelect
               {...p}
               value={source}
-              onChange={(e) => setSource(e.target.value as MlLinkSource)}
+              onChange={(e) => setSource(e.target.value as typeof source)}
             >
-              <option value="mercado_livre">
-                Do anúncio: {formatNumber(listing.mlQuantity, 0)}
-              </option>
+              <option value="listing">Do anúncio: {formatNumber(listing.remoteQuantity, 0)}</option>
               <option value="filametris">
                 Do Filametris: {formatNumber(product.stockQuantity, 0)}
               </option>

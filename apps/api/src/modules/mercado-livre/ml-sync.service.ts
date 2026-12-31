@@ -4,6 +4,7 @@ import { dataSource } from '../../database/data-source.js';
 import { RequestContext } from '../../lib/context.js';
 import { logger } from '../../lib/logger.js';
 import { Product } from '../products/product.entity.js';
+import { notifyStockChanged } from '../stock/stock-events.js';
 import { changeStock } from '../stock/stock.service.js';
 import { MlApiError, MlClient, MlReauthError, type MlItem, type MlOrder } from './ml-client.js';
 import { MlConnection } from './ml-connection.entity.js';
@@ -125,8 +126,12 @@ function orderLines(order: MlOrder): OrderLine[] {
   return [...lines.values()];
 }
 
-/** Applies one order to the stock. Safe to call again with the same order. */
+/**
+ * Applies one order to the stock. Safe to call again with the same order.
+ * Returns whether the stock changed.
+ */
 async function applyOrder(ctx: RequestContext, client: MlClient, order: MlOrder) {
+  let changed = false;
   const cancelled = order.status === 'cancelled' || order.status === 'invalid';
   const orderId = String(order.id);
   let shipment: Awaited<ReturnType<MlClient['shipment']>> | undefined;
@@ -148,11 +153,12 @@ async function applyOrder(ctx: RequestContext, client: MlClient, order: MlOrder)
           .getRepository(MlOrderItem)
           .update({ id: handled.id, status: 'applied' }, { status: next });
         if (!updated.affected || shipped) return;
-        if (handled.productId)
-          await changeStock(tx, handled.productId, handled.quantity, {
-            type: 'ml_cancel',
-            mlOrderId: orderId,
-          });
+        if (!handled.productId) return;
+        await changeStock(tx, handled.productId, handled.quantity, {
+          type: 'ml_cancel',
+          mlOrderId: orderId,
+        });
+        changed = true;
       });
       continue;
     }
@@ -181,22 +187,32 @@ async function applyOrder(ctx: RequestContext, client: MlClient, order: MlOrder)
         .returning('id')
         .execute();
       if (ignored || !(inserted.raw as unknown[]).length) return;
-      await tx.manager
-        .getRepository(MlListing)
-        .decrement({ id: listing.id }, 'mlQuantity', line.quantity);
+      // The product is locked before its listings, like everywhere else: Shopee's round may be
+      // changing the same product now.
       await changeStock(tx, listing.productId!, -line.quantity, {
         type: 'ml_sale',
         mlOrderId: orderId,
       });
+      await tx.manager
+        .getRepository(MlListing)
+        .decrement({ id: listing.id }, 'mlQuantity', line.quantity);
+      changed = true;
     });
   }
+  return changed;
 }
 
 async function pullOrders(ctx: RequestContext, client: MlClient, connection: MlConnection) {
   const startedAt = new Date();
   const from = new Date(connection.ordersCursor.getTime() - ORDER_OVERLAP_MS);
-  for (const order of await client.ordersUpdatedSince(connection.mlUserId, from))
-    await applyOrder(ctx, client, order);
+  let changed = false;
+  try {
+    for (const order of await client.ordersUpdatedSince(connection.mlUserId, from))
+      changed = (await applyOrder(ctx, client, order)) || changed;
+  } finally {
+    // The same product may be for sale in other channels.
+    if (changed) notifyStockChanged(ctx.organizationId);
+  }
   await dataSource.getRepository(MlConnection).update(connection.id, { ordersCursor: startedAt });
 }
 

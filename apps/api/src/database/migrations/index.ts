@@ -6,6 +6,7 @@ import { AdoptExistingSkus1798000000000 } from './1798000000000-AdoptExistingSku
 import { ProductSkuUnique1798001453247 } from './1798001453247-ProductSkuUnique.js';
 import { ProjectFiles1798002562389 } from './1798002562389-ProjectFiles.js';
 import { StockPrintsMercadoLivre1798400693577 } from './1798400693577-StockPrintsMercadoLivre.js';
+import { ShopeeIntegration1798759009492 } from './1798759009492-ShopeeIntegration.js';
 
 /** Ordered list of migrations (explicit imports work in dev, tests and the compiled build). */
 export const migrations = [
@@ -17,4 +18,5 @@ export const migrations = [
   ProductSkuUnique1798001453247,
   ProjectFiles1798002562389,
   StockPrintsMercadoLivre1798400693577,
+  ShopeeIntegration1798759009492,
 ];
