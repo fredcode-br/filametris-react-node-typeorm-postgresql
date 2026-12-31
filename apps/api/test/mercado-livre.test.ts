@@ -320,7 +320,7 @@ describe('Mercado Livre stock', () => {
     const other = addItem(seller, { sku: p.sku, available_quantity: 5 });
     const l = (await listings(u)).find((x) => x.itemId === other.id)!;
     await u.api
-      .put(`${base}/listings/${l.id}/product`, { productId: p.id, source: 'filametris' })
+      .put(`${base}/listings/${l.id}/product`, { productId: p.id, source: 'extrumio' })
       .expect(204);
     sell(item);
     await syncOrganization(u.organizationId);
@@ -386,7 +386,7 @@ describe('Mercado Livre stock', () => {
     const full = addItem(seller, { shipping: { logistic_type: 'fulfillment' } });
     const l = (await listings(u)).find((x) => x.itemId === full.id)!;
     await u.api
-      .put(`${base}/listings/${l.id}/product`, { productId: p.id, source: 'filametris' })
+      .put(`${base}/listings/${l.id}/product`, { productId: p.id, source: 'extrumio' })
       .expect(422);
     await u.api.post(`/products/${p.id}/stock-movements`, { mode: 'out', quantity: 1 }).expect(201);
     sell(item, 1);

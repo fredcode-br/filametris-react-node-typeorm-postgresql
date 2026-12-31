@@ -2,7 +2,7 @@ import type {
   StockMovementListQuery,
   StockMovementType,
   stockAdjustSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';
 import { notFound, unprocessable } from '../../lib/errors.js';

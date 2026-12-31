@@ -35,7 +35,7 @@ async function main() {
   startShopeeWorker();
   const app = createApp();
   const server = app.listen(env.PORT, () => {
-    logger.info(`Filametris API em http://localhost:${env.PORT} (docs em /api/docs)`);
+    logger.info(`Extrumio API em http://localhost:${env.PORT} (docs em /api/docs)`);
   });
 
   const shutdown = async (signal: string) => {

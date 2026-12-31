@@ -1,5 +1,5 @@
-import { CalcError } from '@filametris/calc-engine';
-import type { ApiErrorBody } from '@filametris/shared';
+import { CalcError } from '@extrumio/calc-engine';
+import type { ApiErrorBody } from '@extrumio/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { QueryFailedError } from 'typeorm';
 import { ZodError } from 'zod';

@@ -1,4 +1,4 @@
-import { Decimal } from '@filametris/calc-engine';
+import { Decimal } from '@extrumio/calc-engine';
 
 type Num = string | number | null | undefined;
 

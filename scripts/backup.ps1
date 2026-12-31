@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Backup of the Filametris database (Docker Compose) into a folder, keeping the newest N files.
+  Backup of the Extrumio database (Docker Compose) into a folder, keeping the newest N files.
 
 .DESCRIPTION
   Writes <BackupDir>\filametris-AAAA-MM-DD_HHmmss.dump (pg_dump custom format), checks that the
@@ -9,7 +9,7 @@
   Every run is logged to <BackupDir>\backup.log.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -BackupDir "D:\Filametris\Backups"
+  powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -BackupDir "D:\Extrumio\Backups"
 #>
 param(
   [Parameter(Mandatory = $true)][string]$BackupDir,

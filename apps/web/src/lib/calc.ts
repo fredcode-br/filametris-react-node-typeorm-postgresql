@@ -1,5 +1,5 @@
 import { parseDecimal } from './format';
-import type { UnitRef } from '@filametris/calc-engine';
+import type { UnitRef } from '@extrumio/calc-engine';
 import type { Unit } from './types';
 
 /** Runs an engine computation on user input; returns null while the input is incomplete. */

@@ -1,4 +1,4 @@
-# Banco de dados — Filametris
+# Banco de dados — Extrumio
 
 PostgreSQL 16, TypeORM 1.1, migrations em `apps/api/src/database/migrations` (registradas em `index.ts`). `synchronize` fica sempre desligado.
 
@@ -16,8 +16,8 @@ PostgreSQL 16, TypeORM 1.1, migrations em `apps/api/src/database/migrations` (re
 
 ```bash
 pnpm db:migrate                    # executa migrations pendentes
-pnpm --filter @filametris/api db:revert
-pnpm --filter @filametris/api db:generate NomeDaMudanca   # gera SQL a partir das entidades; registre a classe em migrations/index.ts
+pnpm --filter @extrumio/api db:revert
+pnpm --filter @extrumio/api db:generate NomeDaMudanca   # gera SQL a partir das entidades; registre a classe em migrations/index.ts
 pnpm db:seed                       # dados demonstrativos (fictícios)
 ```
 

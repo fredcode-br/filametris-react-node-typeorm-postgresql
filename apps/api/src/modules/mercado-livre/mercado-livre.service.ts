@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { mlLinkSchema } from '@filametris/shared';
+import type { mlLinkSchema } from '@extrumio/shared';
 import jwt from 'jsonwebtoken';
 import { Not } from 'typeorm';
 import type { z } from 'zod';
@@ -32,7 +32,7 @@ import {
 
 export const OAUTH_COOKIE = 'fm_ml_oauth';
 export const OAUTH_TTL_SECONDS = 600;
-const OAUTH_AUDIENCE = 'filametris-ml-oauth';
+const OAUTH_AUDIENCE = 'extrumio-ml-oauth';
 
 const base = () => `${env.API_PUBLIC_URL.replace(/\/$/, '')}/api/v1/integrations/mercado-livre`;
 const redirectUri = () => `${base()}/callback`;
@@ -301,7 +301,7 @@ export async function linkBySku(ctx: RequestContext) {
     for (const [i, l] of group.entries()) {
       await linkListing(ctx, l.id, {
         productId,
-        source: !counted && i === 0 ? 'mercado_livre' : 'filametris',
+        source: !counted && i === 0 ? 'mercado_livre' : 'extrumio',
       });
       linked++;
     }

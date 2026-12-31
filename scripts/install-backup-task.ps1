@@ -7,12 +7,13 @@
   If the PC is off at the scheduled time, the task runs as soon as possible after it is on.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\install-backup-task.ps1 -BackupDir "D:\Filametris\Backups" -At 12:30
+  powershell -ExecutionPolicy Bypass -File scripts\install-backup-task.ps1 -BackupDir "D:\Extrumio\Backups" -At 12:30
 #>
 param(
   [Parameter(Mandatory = $true)][string]$BackupDir,
   [string]$At = '12:30',
   [int]$Keep = 30,
+  # Former product name, kept so that running this again updates the existing task.
   [string]$TaskName = 'Filametris - backup diario'
 )
 

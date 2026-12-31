@@ -1,4 +1,4 @@
-import { MAX_STOCK } from '@filametris/shared';
+import { MAX_STOCK } from '@extrumio/shared';
 import { In } from 'typeorm';
 import { dataSource } from '../../database/data-source.js';
 import { RequestContext } from '../../lib/context.js';

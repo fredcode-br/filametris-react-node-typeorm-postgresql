@@ -1,4 +1,4 @@
-# API — Filametris
+# API — Extrumio
 
 - Base: `/api/v1`. Documentação interativa: **`/api/docs`** (Swagger UI); OpenAPI 3.1: `/api/docs.json`.
 - Autenticação: `Authorization: Bearer <accessToken>` (15 min). O refresh token fica no cookie httpOnly `fm_rt` (caminho `/api/v1/auth`) e é trocado em `POST /auth/refresh`.
@@ -44,7 +44,7 @@
 ```bash
 curl -X POST http://localhost:3333/api/v1/auth/login \
   -H 'content-type: application/json' \
-  -d '{"email":"demo@filametris.app","password":"Demo1234"}'
+  -d '{"email":"demo@extrumio.app","password":"Demo1234"}'
 
 curl http://localhost:3333/api/v1/filaments?search=pla \
   -H "Authorization: Bearer $TOKEN"

@@ -1,4 +1,4 @@
-import type { AuditAction } from '@filametris/shared';
+import type { AuditAction } from '@extrumio/shared';
 import type { RequestContext } from '../../lib/context.js';
 import { AuditLog } from './audit-log.entity.js';
 

@@ -124,7 +124,7 @@ export function AppLayout() {
         )}
       >
         <div className={cn('flex h-14 items-center px-4', collapsed && 'justify-center px-0')}>
-          <Link to="/" aria-label="Filametris — início">
+          <Link to="/" aria-label="Extrumio — início">
             <Logo compact={collapsed} />
           </Link>
         </div>

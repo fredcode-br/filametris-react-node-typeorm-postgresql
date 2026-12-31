@@ -1,4 +1,4 @@
-import { idParamsSchema, mlLinkSchema, mlSettingsSchema } from '@filametris/shared';
+import { idParamsSchema, mlLinkSchema, mlSettingsSchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../../config/env.js';

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import type { PageMeta } from '@filametris/shared';
+import type { PageMeta } from '@extrumio/shared';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Input } from '@/components/ui/input';
 import { formatNumber } from '@/lib/format';

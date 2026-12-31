@@ -4,12 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ## [Não lançado]
 
+### Alterado
+
+- O sistema passa a se chamar **Extrumio** (antes, Filametris): telas, logo, documentação, API e pacotes (`@extrumio/*`). O banco de dados, o projeto do Docker Compose, os arquivos de backup e a tarefa agendada do Windows mantêm o nome antigo, para continuar usando os dados que já existem.
+
 ### Adicionado
 
 - Monorepo pnpm com `apps/api`, `apps/web`, `packages/calc-engine` e `packages/shared`; TypeScript estrito, ESLint, Prettier, Vitest e CI no GitHub Actions.
 - Docker Compose com PostgreSQL 16 (porta 5433 no host), Mailpit (e-mails), a API e a web.
-- `@filametris/calc-engine`: motor de cálculo puro em aritmética decimal (filamento, impressora, insumos, embalagens, projeto com taxa de falha, precificação com perfis de venda, arredondamento, preço mínimo e simulação). 46 testes.
-- `@filametris/shared`: contratos Zod compartilhados entre API e web, com aceitação de vírgula decimal. 9 testes.
+- `@extrumio/calc-engine`: motor de cálculo puro em aritmética decimal (filamento, impressora, insumos, embalagens, projeto com taxa de falha, precificação com perfis de venda, arredondamento, preço mínimo e simulação). 46 testes.
+- `@extrumio/shared`: contratos Zod compartilhados entre API e web, com aceitação de vírgula decimal. 9 testes.
 - API REST `/api/v1` (Express 5 + TypeORM 1 + PostgreSQL) com documentação Swagger em `/api/docs`:
   - autenticação com Argon2id, token de acesso de 15 minutos e refresh em cookie httpOnly com rotação e detecção de reutilização; recuperação e alteração de senha; perfil;
   - multiempresa por `organization_id` com repositório que sempre filtra pela organização;
@@ -21,7 +25,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - 26 testes de integração da API contra PostgreSQL real (autenticação, isolamento entre empresas, cadastros, projetos).
 - Documentação em `docs/`.
 - Front-end `apps/web` (React 19, Vite 8, Tailwind 4, componentes no padrão shadcn/ui, TanStack Query, React Hook Form + Zod) com todas as telas: acesso, dashboard com 5 gráficos (com visão em tabela), projetos com cálculo em tempo real, calculadora rápida (salvar como projeto), produtos, filamentos, impressoras, insumos, embalagens, despesas, configurações e perfil. Tema claro e escuro, menu recolhível, layout responsivo. 9 testes.
-- Dados demonstrativos (`pnpm db:seed`): conta demo@filametris.app com empresa identificada como fictícia.
+- Dados demonstrativos (`pnpm db:seed`): conta demo@extrumio.app com empresa identificada como fictícia.
 - Imagem Docker do front-end (nginx) no Docker Compose, em http://localhost:8080.
 
 - Página do produto: **Imprimir etiqueta** gera a etiqueta térmica de 50 × 20 mm com nome e SKU, com prévia, quebra de linha ajustável e quantidade.
@@ -37,7 +41,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 - Configurações › Categorias e cores: seções e subcategorias podem ser recolhidas e expandidas (a escolha fica salva no navegador).
 - Arquivos de impressão nos projetos (STL, 3MF, OBJ, G-code, STEP, por envio de vários de uma vez ou por link), guardados na pasta `Projetos` do produto (migração `ProjectFiles`).
 - Imagens de produto mais rápidas: miniaturas WebP geradas pela API, links que o navegador mantém em cache durante o dia e uma única requisição para as imagens de uma lista.
-- Atalho na área de trabalho do Windows (`scripts/criar-atalho.ps1` e `scripts/iniciar.ps1`): inicia o Docker e o Filametris e abre o navegador.
+- Atalho na área de trabalho do Windows (`scripts/criar-atalho.ps1` e `scripts/iniciar.ps1`): inicia o Docker e o Extrumio e abre o navegador.
 - Scripts de backup para Windows (`scripts/backup.ps1`, `restore.ps1` e `install-backup-task.ps1`): backup diário do banco em uma pasta, mantendo os 30 mais novos.
 - Publicação em um único contêiner (`Dockerfile` da raiz): a API também serve o front-end (`WEB_DIST_DIR`). Guia para o Railway em `docs/DEPLOY.md`. Novas variáveis `ALLOW_REGISTRATION` (fecha o cadastro público) e `CLIENT_IP_HEADER`.
 

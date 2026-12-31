@@ -1,4 +1,4 @@
-import { PRODUCT_FILE_FORMATS, type StoredFileDto } from '@filametris/shared';
+import { PRODUCT_FILE_FORMATS, type StoredFileDto } from '@extrumio/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, FileBox, Link2, Trash2 } from 'lucide-react';
 import { useState } from 'react';

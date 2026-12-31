@@ -11,7 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { NativeSelect } from '@/components/ui/input';
 import { TBody, TD, TH, THead, TR, Table } from '@/components/ui/misc';
 import { http } from '@/lib/api';
-import { PROJECT_STATUSES } from '@filametris/shared';
+import { PROJECT_STATUSES } from '@extrumio/shared';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks';
 import { PROJECT_STATUS } from '@/lib/labels';

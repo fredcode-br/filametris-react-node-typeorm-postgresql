@@ -11,7 +11,7 @@ export function useDebounced<T>(value: T, delay = 300): T {
 
 export function useDocumentTitle(title: string) {
   useEffect(() => {
-    document.title = title ? `${title} · Filametris` : 'Filametris';
+    document.title = title ? `${title} · Extrumio` : 'Extrumio';
   }, [title]);
 }
 

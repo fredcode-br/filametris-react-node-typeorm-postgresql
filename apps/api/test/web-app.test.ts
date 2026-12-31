@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 
-const dist = mkdtempSync(path.join(tmpdir(), 'filametris-web-'));
+const dist = mkdtempSync(path.join(tmpdir(), 'extrumio-web-'));
 mkdirSync(path.join(dist, 'assets'));
 writeFileSync(path.join(dist, 'index.html'), '<html><script>let a=1</script>app</html>');
 writeFileSync(path.join(dist, 'assets', 'app-1.js'), 'console.log(1)');

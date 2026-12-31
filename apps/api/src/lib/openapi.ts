@@ -9,10 +9,10 @@ export function openApiDocument() {
     cached = new OpenApiGeneratorV31(registry.definitions).generateDocument({
       openapi: '3.1.0',
       info: {
-        title: 'Filametris API',
+        title: 'Extrumio API',
         version: '1.0.0',
         description:
-          'API REST do Filametris — Gestão inteligente para impressão 3D. Valores decimais trafegam como string. ' +
+          'API REST do Extrumio — Gestão inteligente para impressão 3D. Valores decimais trafegam como string. ' +
           'Erros seguem o formato { error: { code, message, details } }.',
       },
       servers: [{ url: env.API_PUBLIC_URL }],

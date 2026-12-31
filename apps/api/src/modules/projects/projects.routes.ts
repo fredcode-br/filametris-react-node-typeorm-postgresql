@@ -4,7 +4,7 @@ import {
   projectFileSchema,
   projectListQuerySchema,
   projectSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { route } from '../../lib/http.js';

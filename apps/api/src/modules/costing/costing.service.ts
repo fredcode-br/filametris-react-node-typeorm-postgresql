@@ -6,7 +6,7 @@ import {
   printerHourlyCosts,
   str,
   supplyReferenceCost,
-} from '@filametris/calc-engine';
+} from '@extrumio/calc-engine';
 import { In } from 'typeorm';
 import type { RequestContext } from '../../lib/context.js';
 import { FilamentPurchase } from '../filaments/filament-purchase.entity.js';

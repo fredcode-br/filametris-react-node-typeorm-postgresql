@@ -8,7 +8,7 @@ import {
   FILE_LIMITS,
   type FilePurpose,
   PRODUCT_FILE_FORMATS,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import jwt from 'jsonwebtoken';
 import sharp from 'sharp';
 import { In } from 'typeorm';
@@ -218,7 +218,7 @@ async function urlFor(file: StoredFile, size: FileSize) {
   const token = jwt.sign(
     { fid: file.id, org: file.organizationId, ...(thumb ? { v: 'thumb' } : {}), iat, exp },
     env.JWT_ACCESS_SECRET,
-    { audience: 'filametris-file' },
+    { audience: 'extrumio-file' },
   );
   return {
     url: `${env.API_PUBLIC_URL}/api/v1/files/${file.id}/raw?token=${token}`,
@@ -248,7 +248,7 @@ export async function fileFromToken(
   token: string,
 ): Promise<{ file: StoredFile; thumb: boolean }> {
   try {
-    const claims = jwt.verify(token, env.JWT_ACCESS_SECRET, { audience: 'filametris-file' }) as {
+    const claims = jwt.verify(token, env.JWT_ACCESS_SECRET, { audience: 'extrumio-file' }) as {
       fid: string;
       org: string;
       v?: string;

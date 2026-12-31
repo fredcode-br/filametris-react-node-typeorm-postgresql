@@ -1,5 +1,5 @@
-import type { FilePurpose, StoredFileDto } from '@filametris/shared';
-import { ALLOWED_MIME_TYPES, FILE_LIMITS } from '@filametris/shared';
+import type { FilePurpose, StoredFileDto } from '@extrumio/shared';
+import { ALLOWED_MIME_TYPES, FILE_LIMITS } from '@extrumio/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ImageOff, Loader2, Paperclip, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';

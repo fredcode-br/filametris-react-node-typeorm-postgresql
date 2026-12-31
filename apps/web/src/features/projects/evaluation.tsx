@@ -1,4 +1,4 @@
-import type { ProjectEvaluation } from '@filametris/calc-engine';
+import type { ProjectEvaluation } from '@extrumio/calc-engine';
 import { AlertTriangle, TrendingDown } from 'lucide-react';
 import { Stat } from '@/components/page';
 import { Badge } from '@/components/ui/badge';

@@ -20,8 +20,8 @@ export function signAccessToken(info: AuthInfo): string {
   return jwt.sign(claims, env.JWT_ACCESS_SECRET, {
     algorithm: 'HS256',
     expiresIn: env.JWT_ACCESS_TTL_SECONDS,
-    issuer: 'filametris',
-    audience: 'filametris-web',
+    issuer: 'extrumio',
+    audience: 'extrumio-web',
   });
 }
 
@@ -29,8 +29,8 @@ export function verifyAccessToken(token: string): AuthInfo | null {
   try {
     const claims = jwt.verify(token, env.JWT_ACCESS_SECRET, {
       algorithms: ['HS256'],
-      issuer: 'filametris',
-      audience: 'filametris-web',
+      issuer: 'extrumio',
+      audience: 'extrumio-web',
     }) as AccessClaims;
     if (!claims.sub || !claims.org) return null;
     return {

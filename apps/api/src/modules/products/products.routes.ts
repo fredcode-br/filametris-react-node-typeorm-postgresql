@@ -7,7 +7,7 @@ import {
   productImagesSchema,
   productListQuerySchema,
   productSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { archiveRoutes } from '../../lib/crud-routes.js';

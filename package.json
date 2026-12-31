@@ -1,17 +1,17 @@
 {
-  "name": "filametris",
+  "name": "extrumio",
   "version": "0.1.0",
   "private": true,
-  "description": "Filametris — Gestão inteligente para impressão 3D",
+  "description": "Extrumio — Gestão inteligente para impressão 3D",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @filametris/api --filter @filametris/web dev",
-    "dev:api": "pnpm --filter @filametris/api dev",
-    "dev:web": "pnpm --filter @filametris/web dev",
+    "dev": "pnpm --parallel --filter @extrumio/api --filter @extrumio/web dev",
+    "dev:api": "pnpm --filter @extrumio/api dev",
+    "dev:web": "pnpm --filter @extrumio/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
@@ -19,8 +19,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
-    "db:migrate": "pnpm --filter @filametris/api db:migrate",
-    "db:seed": "pnpm --filter @filametris/api db:seed"
+    "db:migrate": "pnpm --filter @extrumio/api db:migrate",
+    "db:seed": "pnpm --filter @extrumio/api db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

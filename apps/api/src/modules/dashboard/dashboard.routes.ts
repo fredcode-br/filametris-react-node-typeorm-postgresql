@@ -1,4 +1,4 @@
-import { dashboardQuerySchema } from '@filametris/shared';
+import { dashboardQuerySchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { route } from '../../lib/http.js';
 import { getDashboard } from './dashboard.service.js';

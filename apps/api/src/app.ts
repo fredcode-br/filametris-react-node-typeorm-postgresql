@@ -64,7 +64,7 @@ export function createApp(webDistDir = env.WEB_DIST_DIR): Express {
     '/api/docs',
     swaggerUi.serve,
     (req: express.Request, res: express.Response, next: express.NextFunction) =>
-      swaggerUi.setup(openApiDocument(), { customSiteTitle: 'Filametris API' })(req, res, next),
+      swaggerUi.setup(openApiDocument(), { customSiteTitle: 'Extrumio API' })(req, res, next),
   );
 
   if (webDistDir && indexHtml) serveWebApp(app, webDistDir, indexHtml);

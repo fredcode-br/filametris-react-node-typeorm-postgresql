@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Where the starting quantity comes from when a listing is linked to a product. */
-export const SHOPEE_LINK_SOURCES = ['shopee', 'filametris'] as const;
+export const SHOPEE_LINK_SOURCES = ['shopee', 'extrumio'] as const;
 
 export const shopeeLinkSchema = z.object({
   productId: z.uuid({ error: 'Selecione o produto.' }),

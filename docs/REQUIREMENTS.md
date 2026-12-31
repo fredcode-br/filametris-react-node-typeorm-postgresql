@@ -1,4 +1,4 @@
-# Requisitos — Filametris
+# Requisitos — Extrumio
 
 > Gestão inteligente para impressão 3D. Fonte: especificação original do projeto (seções 1 a 26) e as 16 decisões aprovadas no documento de análise (16/12/2026).
 

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { supplyPurchaseSchema } from '@filametris/shared';
+import { supplyPurchaseSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Ban, Pencil, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';

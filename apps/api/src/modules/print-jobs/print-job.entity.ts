@@ -1,4 +1,4 @@
-import type { PrintJobStatus } from '@filametris/shared';
+import type { PrintJobStatus } from '@extrumio/shared';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, type Relation } from 'typeorm';
 import { TenantEntity } from '../../database/tenant.entity.js';
 import { Printer } from '../printers/printer.entity.js';

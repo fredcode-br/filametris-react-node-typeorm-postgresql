@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { COMMERCIAL_USE, PRODUCT_STATUSES, formatSku, productSchema } from '@filametris/shared';
+import { COMMERCIAL_USE, PRODUCT_STATUSES, formatSku, productSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useFieldArray, useForm } from 'react-hook-form';

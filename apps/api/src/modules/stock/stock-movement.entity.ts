@@ -1,4 +1,4 @@
-import type { StockMovementType } from '@filametris/shared';
+import type { StockMovementType } from '@extrumio/shared';
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne, type Relation } from 'typeorm';
 import { TenantEntity } from '../../database/tenant.entity.js';
 import { PrintJob } from '../print-jobs/print-job.entity.js';

@@ -1,8 +1,8 @@
 {
-  "name": "@filametris/calc-engine",
+  "name": "@extrumio/calc-engine",
   "version": "1.0.0",
   "private": true,
-  "description": "Motor de cálculo de custos e precificação do Filametris (funções puras, aritmética decimal).",
+  "description": "Motor de cálculo de custos e precificação do Extrumio (funções puras, aritmética decimal).",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -462,7 +462,7 @@ describe('Shopee listings', () => {
       await u.api
         .put(`${base}/listings/${all.find((l) => l.itemId === String(item.item_id))!.id}/product`, {
           productId: p.id,
-          source: 'filametris',
+          source: 'extrumio',
         })
         .expect(422);
   });

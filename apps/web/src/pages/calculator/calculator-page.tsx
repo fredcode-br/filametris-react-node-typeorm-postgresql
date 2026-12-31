@@ -1,5 +1,5 @@
-import { Decimal, wattsToKwhPerHour } from '@filametris/calc-engine';
-import type { ProjectInput } from '@filametris/shared';
+import { Decimal, wattsToKwhPerHour } from '@extrumio/calc-engine';
+import type { ProjectInput } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, ClipboardCopy, Loader2, Save } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -165,7 +165,7 @@ function Calculator({ refs }: { refs: ReferenceDataResponse }) {
     if (live.state !== 'ok') return '';
     const c = live.evaluation.cost;
     const lines = [
-      `Filametris · cálculo rápido`,
+      `Extrumio · cálculo rápido`,
       `${formatNumber(c.commercialUnits)} unidade(s) · ${formatNumber(c.totals.filamentGrams, 1)} g · ${formatNumber(c.totals.printHours, 2)} h de impressão`,
       `Custo total: ${formatMoney(c.costs.total)} · por unidade: ${formatMoney(c.costs.perUnit)}`,
       ...live.evaluation.pricing.map((p) =>

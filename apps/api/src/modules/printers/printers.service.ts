@@ -1,5 +1,5 @@
-import { str, wattsToKwhPerHour } from '@filametris/calc-engine';
-import type { PrinterListQuery, printerSchema } from '@filametris/shared';
+import { str, wattsToKwhPerHour } from '@extrumio/calc-engine';
+import type { PrinterListQuery, printerSchema } from '@extrumio/shared';
 import { Brackets } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';

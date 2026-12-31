@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LABOR_KINDS, PACKAGING_SCOPES, QUANTITY_SCOPES, projectSchema } from '@filametris/shared';
+import { LABOR_KINDS, PACKAGING_SCOPES, QUANTITY_SCOPES, projectSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Clock, Loader2, Plus, X } from 'lucide-react';
 import { useState } from 'react';

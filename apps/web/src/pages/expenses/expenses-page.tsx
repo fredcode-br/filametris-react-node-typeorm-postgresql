@@ -6,7 +6,7 @@ import {
   expenseRecurrenceSchema,
   expenseSchema,
   markExpensePaidSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Ban,

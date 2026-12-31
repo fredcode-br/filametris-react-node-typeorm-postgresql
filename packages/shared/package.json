@@ -1,8 +1,8 @@
 {
-  "name": "@filametris/shared",
+  "name": "@extrumio/shared",
   "version": "1.0.0",
   "private": true,
-  "description": "Contratos compartilhados do Filametris: schemas Zod, enums e tipos.",
+  "description": "Contratos compartilhados do Extrumio: schemas Zod, enums e tipos.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

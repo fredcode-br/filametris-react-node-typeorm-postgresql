@@ -1,5 +1,5 @@
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
-import type { ListQuery, Paginated } from '@filametris/shared';
+import type { ListQuery, Paginated } from '@extrumio/shared';
 
 /** Applies sorting (whitelisted) and pagination and returns the standard list envelope. */
 export async function paginate<T extends ObjectLiteral, R = T>(

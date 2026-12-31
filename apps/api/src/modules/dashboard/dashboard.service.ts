@@ -4,8 +4,8 @@ import {
   type ProjectEvaluation,
   type ReferenceData,
   str,
-} from '@filametris/calc-engine';
-import type { DashboardQuery } from '@filametris/shared';
+} from '@extrumio/calc-engine';
+import type { DashboardQuery } from '@extrumio/shared';
 import { IsNull, Not } from 'typeorm';
 import type { RequestContext } from '../../lib/context.js';
 import { addDays, addMonthsClamped, todayInTimeZone } from '../../lib/dates.js';

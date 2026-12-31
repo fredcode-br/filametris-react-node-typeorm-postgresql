@@ -9,13 +9,13 @@ COPY packages/shared/package.json packages/shared/
 COPY packages/calc-engine/package.json packages/calc-engine/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile --filter @filametris/api... --filter @filametris/web...
+RUN pnpm install --frozen-lockfile --filter @extrumio/api... --filter @extrumio/web...
 COPY packages packages
 COPY apps apps
 # Empty VITE_API_URL: the browser calls /api on the same origin.
 ENV VITE_API_URL=
-RUN pnpm --filter @filametris/api... --filter @filametris/web build \
-  && pnpm deploy --filter @filametris/api --prod --legacy /out
+RUN pnpm --filter @extrumio/api... --filter @extrumio/web build \
+  && pnpm deploy --filter @extrumio/api --prod --legacy /out
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production WEB_DIST_DIR=/app/web

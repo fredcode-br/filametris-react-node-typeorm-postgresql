@@ -1,4 +1,4 @@
-import { booleanish, idParamsSchema, unitSchema } from '@filametris/shared';
+import { booleanish, idParamsSchema, unitSchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { route } from '../../lib/http.js';

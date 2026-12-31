@@ -3,7 +3,7 @@ import {
   printJobListQuerySchema,
   printJobPostStockSchema,
   printJobSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Router } from 'express';
 import { route } from '../../lib/http.js';
 import * as service from './print-jobs.service.js';

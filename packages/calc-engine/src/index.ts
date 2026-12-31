@@ -1,5 +1,5 @@
 /**
- * Filametris calculation engine. Pure functions, decimal arithmetic, no I/O.
+ * Extrumio calculation engine. Pure functions, decimal arithmetic, no I/O.
  * Bump ENGINE_VERSION whenever a formula changes: it is stored with every saved calculation.
  */
 export const ENGINE_VERSION = '1.0.0';
