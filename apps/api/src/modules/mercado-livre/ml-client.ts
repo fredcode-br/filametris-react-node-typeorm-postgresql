@@ -196,15 +196,33 @@ export class MlClient {
     return ids;
   }
 
-  async items(ids: string[]): Promise<MlItem[]> {
+  /**
+   * Many listings at once, 20 per request. `/items?ids=` was retired (410) in favour of
+   * `/items/bulk`, which answers with `status_code` instead of `code`.
+   * `missing` has only the ids that no longer exist (404). Ids that failed for another reason are
+   * in neither list, so that a passing failure is not taken for a deleted listing.
+   */
+  async items(ids: string[]): Promise<{ items: MlItem[]; missing: Set<string> }> {
     const items: MlItem[] = [];
+    const missing = new Set<string>();
+    let failure: number | null = null;
     for (let i = 0; i < ids.length; i += 20) {
-      const part = await this.call<{ code: number; body: MlItem }[]>(
-        `/items?ids=${ids.slice(i, i + 20).join(',')}&include_attributes=all`,
+      const part = await this.call<{ id: string; status_code: number; body?: MlItem }[]>(
+        `/items/bulk?ids=${ids.slice(i, i + 20).join(',')}&include_attributes=all`,
       );
-      items.push(...part.filter((r) => r.code === 200).map((r) => r.body));
+      for (const r of part) {
+        if (r.status_code === 200 && r.body) items.push(r.body);
+        else if (r.status_code === 404) missing.add(r.id);
+        else failure ??= r.status_code ?? 0;
+      }
     }
-    return items;
+    if (failure !== null && !items.length)
+      throw new MlApiError(
+        failure,
+        'items_unavailable',
+        `Mercado Livre (${failure}): não foi possível ler os anúncios.`,
+      );
+    return { items, missing };
   }
 
   item(id: string) {

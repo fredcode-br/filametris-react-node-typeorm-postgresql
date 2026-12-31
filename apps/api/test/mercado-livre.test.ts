@@ -38,6 +38,7 @@ const ml = {
   puts: [] as { id: string; body: Record<string, unknown> }[],
   refreshCalls: 0,
   failPut: 0,
+  bulkStatus: new Map<string, number>(),
   seq: 0,
 };
 
@@ -81,13 +82,20 @@ beforeAll(async () => {
             : [...ml.items.values()].filter((i) => i.seller === user).map((i) => i.id),
           scroll_id: 'abc',
         });
-      if (url.pathname === '/items')
+      // Retired by Mercado Livre: the real API answers without details.
+      if (url.pathname === '/items') return send(410, {});
+      if (url.pathname === '/items/bulk')
         return send(
           200,
           url.searchParams
             .get('ids')!
             .split(',')
-            .map((id) => ({ code: ml.items.has(id) ? 200 : 404, body: ml.items.get(id) })),
+            .map((id) => {
+              const status = ml.bulkStatus.get(id) ?? (ml.items.has(id) ? 200 : 404);
+              return status === 200
+                ? { id, status_code: 200, body: ml.items.get(id) }
+                : { id, status_code: status, error: 'error' };
+            }),
         );
       if (url.pathname === '/orders/search') {
         const results = ml.orders.filter((o) => o.seller === user);
@@ -124,6 +132,7 @@ beforeEach(() => {
   ml.shipments.clear();
   ml.puts = [];
   ml.failPut = 0;
+  ml.bulkStatus.clear();
 });
 
 let sellers = 1000;
@@ -189,6 +198,7 @@ const listings = async (u: TestUser) =>
     id: string;
     itemId: string;
     variationId: string;
+    status: string;
     mlQuantity: number;
     lastError: string | null;
     suggestedProduct: { id: string } | null;
@@ -259,6 +269,23 @@ describe('Mercado Livre connection', () => {
     await expire();
     await syncOrganization(u.organizationId);
     expect((await u.api.get(base)).body.connection.status).toBe('reauth_required');
+  });
+});
+
+describe('Mercado Livre listings', () => {
+  it('closes a deleted listing but keeps one that could not be read', async () => {
+    const { u, item, seller } = await linked();
+    addItem(seller);
+    ml.bulkStatus.set(item.id, 403);
+    expect((await listings(u)).find((x) => x.itemId === item.id)!.status).toBe('active');
+    ml.bulkStatus.set(item.id, 404);
+    expect((await listings(u)).find((x) => x.itemId === item.id)!.status).toBe('closed');
+  });
+
+  it('reports an error when no listing could be read', async () => {
+    const { u, item } = await linked();
+    ml.bulkStatus.set(item.id, 403);
+    await u.api.post(`${base}/listings/refresh`).expect(502);
   });
 });
 

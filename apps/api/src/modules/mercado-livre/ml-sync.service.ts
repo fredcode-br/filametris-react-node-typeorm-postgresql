@@ -50,7 +50,8 @@ export async function importListings(ctx: RequestContext, connection: MlConnecti
     ...(await client.itemIds(connection.mlUserId)),
     ...known.map((l) => l.itemId),
   ]);
-  const items = await client.items([...ids]);
+  const { items, missing } = await client.items([...ids]);
+  const read = new Set(items.map((i) => i.id));
   const byKey = new Map(known.map((l) => [`${l.itemId}/${l.variationId}`, l]));
   const seen = new Set<string>();
   const rows: MlListing[] = [];
@@ -80,6 +81,8 @@ export async function importListings(ctx: RequestContext, connection: MlConnecti
   }
   // Variations removed (or listings deleted) at Mercado Livre.
   for (const l of known) {
+    // Listings that could not be read this time stay as they are.
+    if (!read.has(l.itemId) && !missing.has(l.itemId)) continue;
     if (!seen.has(`${l.itemId}/${l.variationId}`)) {
       l.status = 'closed';
       rows.push(l);
