@@ -479,6 +479,7 @@ export interface StockMovement extends Timestamps {
   notes: string | null;
   printJobId: string | null;
   mlOrderId: string | null;
+  shopeeOrderSn: string | null;
 }
 
 export interface PrintJob extends Timestamps {
@@ -503,23 +504,26 @@ export interface PrintJob extends Timestamps {
   stockUnits: number | null;
 }
 
-export interface MlStatus {
+/** Connection with a sales channel (Mercado Livre, Shopee). */
+export interface ChannelStatus {
   configured: boolean;
   redirectUri: string;
   notificationsUrl: string;
   connection: {
     nickname: string;
-    mlUserId: string;
     status: 'active' | 'reauth_required';
     syncEnabled: boolean;
     lastSyncAt: string | null;
+    /** Shopee only. */
+    authorizationExpiresAt?: string | null;
     lastError: string | null;
   } | null;
 }
 
-type MlProductRef = Named & { sku: string | null; stockQuantity: number };
+type ListingProduct = Named & { sku: string | null; stockQuantity: number };
 
-export interface MlListing extends Timestamps {
+/** Listing, or variation of one, in a sales channel. */
+export interface ChannelListing extends Timestamps {
   itemId: string;
   variationId: string;
   title: string;
@@ -528,10 +532,11 @@ export interface MlListing extends Timestamps {
   permalink: string | null;
   status: string;
   isFull: boolean;
-  mlQuantity: number;
+  /** Quantity in the listing. */
+  remoteQuantity: number;
   productId: string | null;
-  product: MlProductRef | null;
-  suggestedProduct: MlProductRef | null;
+  product: ListingProduct | null;
+  suggestedProduct: ListingProduct | null;
   pushPending: boolean;
   lastPushedAt: string | null;
   lastError: string | null;

@@ -52,6 +52,8 @@ services:
       SMTP_PORT: 1025
       ML_CLIENT_ID: ${ML_CLIENT_ID:-}
       ML_CLIENT_SECRET: ${ML_CLIENT_SECRET:-}
+      SHOPEE_PARTNER_ID: ${SHOPEE_PARTNER_ID:-}
+      SHOPEE_PARTNER_KEY: ${SHOPEE_PARTNER_KEY:-}
     volumes:
       - ${FILES_DIR:-./arquivos}:/app/uploads
     ports:

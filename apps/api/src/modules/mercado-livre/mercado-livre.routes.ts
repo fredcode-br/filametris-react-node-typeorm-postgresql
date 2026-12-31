@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { env } from '../../config/env.js';
 import { route } from '../../lib/http.js';
 import { logger } from '../../lib/logger.js';
+import { notifyStockChanged } from '../stock/stock-events.js';
 import * as service from './mercado-livre.service.js';
 import { requestSync } from './ml-worker.js';
 
@@ -125,7 +126,11 @@ route(mercadoLivreRouter, {
   path: `${base}/listings/link-by-sku`,
   tag,
   summary: 'Vincular anúncios aos produtos de mesmo SKU',
-  handler: ({ ctx }) => service.linkBySku(ctx),
+  handler: async ({ ctx }) => {
+    const result = await service.linkBySku(ctx);
+    notifyStockChanged(ctx.organizationId);
+    return result;
+  },
 });
 route(mercadoLivreRouter, {
   method: 'put',
@@ -137,7 +142,7 @@ route(mercadoLivreRouter, {
   body: mlLinkSchema,
   handler: async ({ ctx, params, body }) => {
     await service.linkListing(ctx, params.id, body);
-    requestSync(ctx.organizationId);
+    notifyStockChanged(ctx.organizationId);
   },
 });
 route(mercadoLivreRouter, {

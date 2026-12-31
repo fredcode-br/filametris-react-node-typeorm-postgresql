@@ -96,17 +96,20 @@ pnpm db:seed                       # dados demonstrativos (fictícios)
 | `project_calculations`     | project_id, engine_version, inputs (jsonb), results (jsonb), total_cost, unit_cost, piece_cost, primary_profile_id, primary_price, primary_profit, filament_grams, print_minutes, calculated_by                                                              | Gravado a cada cálculo no servidor; colunas resumo para dashboard e histórico |
 | `project_versions`         | project_id, version_number, snapshot (jsonb), calculation_id, reason, created_by                                                                                                                                                                             | Imutável; único por (projeto, número)                                         |
 
-### Estoque, impressões e Mercado Livre
+### Estoque, impressões, Mercado Livre e Shopee
 
 `products` tem `stock_quantity` (só `stock.service` altera, com SQL atômico) e `min_stock`.
 
-| Tabela            | Campos principais                                                                                                                                           | Observações                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `stock_movements` | product_id, type, quantity, balance_after, notes, print_job_id, ml_order_id, created_by                                                                     | Somente inserção                                                     |
-| `print_jobs`      | project_id, printer_id, status, produced_pieces, started_at, finished_at, notes, stock_posted_at, stock_units, stock_product_id                             | Impressões reais (`project_prints` são as etapas planejadas)         |
-| `ml_connections`  | ml_user_id, nickname, access_token_enc, refresh_token_enc, token_expires_at, status, sync_enabled, orders_cursor, last_sync_at, last_error                  | Uma por organização; conta única entre organizações; tokens cifrados |
-| `ml_listings`     | item_id, variation_id, title, sku, status, is_full, ml_quantity, product_id, linked_at, push_pending, last_pushed_at, attempts, next_attempt_at, last_error | Único por (organização, anúncio, variação); `push_pending` é a fila  |
-| `ml_order_items`  | order_id, item_id, variation_id, product_id, quantity, status (applied, reverted, kept, ignored)                                                            | Único por item do pedido: um aviso repetido não desconta duas vezes  |
+| Tabela               | Campos principais                                                                                                                                           | Observações                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `stock_movements`    | product_id, type, quantity, balance_after, notes, print_job_id, ml_order_id, shopee_order_sn, created_by                                                    | Somente inserção                                                     |
+| `print_jobs`         | project_id, printer_id, status, produced_pieces, started_at, finished_at, notes, stock_posted_at, stock_units, stock_product_id                             | Impressões reais (`project_prints` são as etapas planejadas)         |
+| `ml_connections`     | ml_user_id, nickname, access_token_enc, refresh_token_enc, token_expires_at, status, sync_enabled, orders_cursor, last_sync_at, last_error                  | Uma por organização; conta única entre organizações; tokens cifrados |
+| `ml_listings`        | item_id, variation_id, title, sku, status, is_full, ml_quantity, product_id, linked_at, push_pending, last_pushed_at, attempts, next_attempt_at, last_error | Único por (organização, anúncio, variação); `push_pending` é a fila  |
+| `ml_order_items`     | order_id, item_id, variation_id, product_id, quantity, status (applied, reverted, kept, ignored)                                                            | Único por item do pedido: um aviso repetido não desconta duas vezes  |
+| `shopee_connections` | shop_id, partner_id, shop_name, authorization_expires_at e os demais campos de `ml_connections`                                                             | Uma por organização; loja única entre organizações; tokens cifrados  |
+| `shopee_listings`    | os campos de `ml_listings`, com remote_quantity no lugar de ml_quantity                                                                                     | Único por (organização, anúncio, variação)                           |
+| `shopee_order_items` | order_sn, item_id, variation_id, product_id, quantity, status                                                                                               | Único por item do pedido; quantity diminui em cancelamento parcial   |
 
 ## Relacionamentos e exclusão
 

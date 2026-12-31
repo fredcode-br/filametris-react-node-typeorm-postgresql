@@ -15,4 +15,8 @@ export function applyTestEnv() {
   process.env.ML_CLIENT_ID = '123';
   process.env.ML_CLIENT_SECRET = 'test-ml-secret';
   process.env.ML_API_URL = 'http://127.0.0.1:4799';
+  // Fake Shopee server started by shopee.test.ts.
+  process.env.SHOPEE_PARTNER_ID = '2001';
+  process.env.SHOPEE_PARTNER_KEY = 'test-shopee-key';
+  process.env.SHOPEE_API_URL = 'http://127.0.0.1:4798';
 }

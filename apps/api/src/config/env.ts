@@ -60,6 +60,12 @@ const envSchema = z.object({
   ML_AUTH_URL: z.url().default('https://auth.mercadolivre.com.br'),
   ML_API_URL: z.url().default('https://api.mercadolibre.com'),
 
+  /** Shopee application (open.shopee.com). Empty = integration disabled. */
+  SHOPEE_PARTNER_ID: z.string().regex(/^\d*$/, 'SHOPEE_PARTNER_ID deve ter só números').optional(),
+  SHOPEE_PARTNER_KEY: z.string().optional(),
+  SHOPEE_AUTH_URL: z.url().default('https://open.shopee.com.br'),
+  SHOPEE_API_URL: z.url().default('https://openplatform.shopee.com.br'),
+
   RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).default(20),
   RECURRENCE_HORIZON_DAYS: z.coerce.number().int().min(7).max(366).default(90),
 });

@@ -202,7 +202,7 @@ function ProductForm({ product }: { product: Product | null }) {
             </FormSection>
             <FormSection
               title="Estoque"
-              description="Em unidades prontas para venda. Vendas e anúncios vinculados do Mercado Livre são atualizados automaticamente."
+              description="Em unidades prontas para venda. Vendas e anúncios vinculados do Mercado Livre e da Shopee são atualizados automaticamente."
             >
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Field

@@ -225,6 +225,7 @@ export async function listListings(ctx: RequestContext, productId?: string) {
     .filter((l) => l.productId || l.status !== 'closed')
     .map(({ product, ...l }) => ({
       ...l,
+      remoteQuantity: l.mlQuantity,
       product: ref(product),
       suggestedProduct: l.productId || !l.sku ? null : ref(bySku.get(l.sku.toUpperCase())),
     }));
@@ -257,6 +258,12 @@ export async function linkListing(
     throw unprocessable('Este anúncio foi encerrado no Mercado Livre. Atualize a lista.');
 
   await ctx.transaction(async (tx) => {
+    // Before the listing: whoever changes the stock locks the product first.
+    if (input.source === 'mercado_livre')
+      await setStock(tx, input.productId, quantity, {
+        type: 'ml_import',
+        notes: listing.itemId,
+      });
     await tx.manager.getRepository(MlListing).update(listing.id, {
       productId: input.productId,
       linkedAt,
@@ -267,11 +274,6 @@ export async function linkListing(
       nextAttemptAt: null,
       lastError: null,
     });
-    if (input.source === 'mercado_livre')
-      await setStock(tx, input.productId, quantity, {
-        type: 'ml_import',
-        notes: listing.itemId,
-      });
     await audit(tx, 'ml_listing', id, 'update', { ...input, quantity });
   });
 }

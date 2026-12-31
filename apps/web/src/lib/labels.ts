@@ -73,14 +73,20 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   ml_import: 'Quantidade do Mercado Livre',
   ml_sale: 'Venda no Mercado Livre',
   ml_cancel: 'Venda cancelada no Mercado Livre',
+  shopee_import: 'Quantidade da Shopee',
+  shopee_sale: 'Venda na Shopee',
+  shopee_cancel: 'Venda cancelada na Shopee',
 };
 
-export const ML_LISTING_STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
+/** Listings of Mercado Livre and Shopee. */
+export const LISTING_STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
   active: { label: 'Ativo', variant: 'success' },
   paused: { label: 'Pausado', variant: 'outline' },
   closed: { label: 'Encerrado', variant: 'destructive' },
   under_review: { label: 'Em revisão', variant: 'warning' },
   inactive: { label: 'Inativo', variant: 'outline' },
+  unlisted: { label: 'Não listado', variant: 'outline' },
+  banned: { label: 'Banido', variant: 'destructive' },
 };
 
 export const SCOPE_LABELS: Record<string, string> = {

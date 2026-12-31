@@ -22,7 +22,7 @@ import {
   skuCode,
 } from '../primitives.js';
 
-/** Highest quantity accepted by Mercado Livre listings. */
+/** Highest quantity sent to the listings (limit of Mercado Livre). */
 export const MAX_STOCK = 99_999;
 
 /** Main categories need a unique 3-letter code (used in SKUs); subcategories have none. */

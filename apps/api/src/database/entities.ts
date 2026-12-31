@@ -18,6 +18,9 @@ import { MlConnection } from '../modules/mercado-livre/ml-connection.entity.js';
 import { MlListing } from '../modules/mercado-livre/ml-listing.entity.js';
 import { MlOrderItem } from '../modules/mercado-livre/ml-order-item.entity.js';
 import { PrintJob } from '../modules/print-jobs/print-job.entity.js';
+import { ShopeeConnection } from '../modules/shopee/shopee-connection.entity.js';
+import { ShopeeListing } from '../modules/shopee/shopee-listing.entity.js';
+import { ShopeeOrderItem } from '../modules/shopee/shopee-order-item.entity.js';
 import { StockMovement } from '../modules/stock/stock-movement.entity.js';
 import { ProductCategory } from '../modules/products/product-category.entity.js';
 import { ProductColor } from '../modules/products/product-color.entity.js';
@@ -87,4 +90,7 @@ export const entities = [
   MlConnection,
   MlListing,
   MlOrderItem,
+  ShopeeConnection,
+  ShopeeListing,
+  ShopeeOrderItem,
 ];

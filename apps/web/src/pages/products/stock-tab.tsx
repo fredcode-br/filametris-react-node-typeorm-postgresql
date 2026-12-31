@@ -24,8 +24,11 @@ import { Input, NativeSelect } from '@/components/ui/input';
 import { TBody, TD, TH, THead, TR, Table } from '@/components/ui/misc';
 import { http } from '@/lib/api';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { ML_LISTING_STATUS, STOCK_MOVEMENT_LABELS } from '@/lib/labels';
-import type { MlListing, Paginated, Product, StockMovement } from '@/lib/types';
+import { LISTING_STATUS, STOCK_MOVEMENT_LABELS } from '@/lib/labels';
+import type { ChannelListing, Paginated, Product, StockMovement } from '@/lib/types';
+import { SALES_CHANNELS, type SalesChannel } from '../settings/sales-channels';
+
+const orderOf = (m: StockMovement) => m.mlOrderId ?? m.shopeeOrderSn;
 
 export function StockTab({ product }: { product: Product }) {
   const [adjusting, setAdjusting] = useState(false);
@@ -34,15 +37,6 @@ export function StockTab({ product }: { product: Product }) {
     queryKey: ['products', 'stock-movements', product.id, page],
     queryFn: () =>
       http.get<Paginated<StockMovement>>(`/products/${product.id}/stock-movements`, { page }),
-  });
-  const listings = useQuery({
-    queryKey: ['ml-listings', product.id],
-    queryFn: async () =>
-      (
-        await http.get<{ data: MlListing[] }>('/integrations/mercado-livre/listings', {
-          productId: product.id,
-        })
-      ).data,
   });
   return (
     <div className="grid gap-3">
@@ -56,45 +50,9 @@ export function StockTab({ product }: { product: Product }) {
             <ArrowLeftRight /> Movimentar estoque
           </Button>
         </CardContent>
-        <CardContent className="border-t pt-4 text-sm">
-          <p className="mb-2 font-medium">Anúncios no Mercado Livre</p>
-          {listings.data?.length ? (
-            <ul className="grid gap-2">
-              {listings.data.map((l) => (
-                <li key={l.id}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={l.permalink ?? undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-w-0 items-center gap-1 text-primary hover:underline"
-                    >
-                      <ExternalLink className="size-3.5 shrink-0" />
-                      <span className="line-clamp-1">
-                        {l.title}
-                        {l.variationName && ` (${l.variationName})`}
-                      </span>
-                    </a>
-                    <StatusBadge map={ML_LISTING_STATUS} value={l.status} />
-                    <span className="text-xs text-muted-foreground">
-                      {l.pushPending
-                        ? 'Atualizando…'
-                        : `${formatNumber(l.mlQuantity, 0)} no anúncio`}
-                    </span>
-                  </div>
-                  {l.lastError && <p className="text-xs text-destructive">{l.lastError}</p>}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground">
-              Nenhum anúncio vinculado.{' '}
-              <Link to="/configuracoes?aba=integracoes" className="text-primary hover:underline">
-                Vincular em Integrações
-              </Link>
-            </p>
-          )}
-        </CardContent>
+        {SALES_CHANNELS.map((channel) => (
+          <ProductListings key={channel.key} channel={channel} productId={product.id} />
+        ))}
       </Card>
       {error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -103,7 +61,7 @@ export function StockTab({ product }: { product: Product }) {
       ) : !data?.data.length ? (
         <EmptyState
           title="Nenhuma movimentação"
-          description="Entradas, saídas, impressões e vendas do Mercado Livre aparecem aqui."
+          description="Entradas, saídas, impressões e vendas do Mercado Livre e da Shopee aparecem aqui."
         />
       ) : (
         <Card>
@@ -121,9 +79,9 @@ export function StockTab({ product }: { product: Product }) {
                 <TR key={m.id}>
                   <TD>
                     <p className="font-medium">{STOCK_MOVEMENT_LABELS[m.type]}</p>
-                    {(m.notes || m.mlOrderId) && (
+                    {(m.notes || orderOf(m)) && (
                       <p className="text-xs text-muted-foreground">
-                        {m.mlOrderId ? `Pedido ${m.mlOrderId}` : m.notes}
+                        {orderOf(m) ? `Pedido ${orderOf(m)}` : m.notes}
                       </p>
                     )}
                   </TD>
@@ -155,6 +113,55 @@ export function StockTab({ product }: { product: Product }) {
   );
 }
 
+function ProductListings({ channel, productId }: { channel: SalesChannel; productId: string }) {
+  const listings = useQuery({
+    queryKey: [`${channel.key}-listings`, productId],
+    queryFn: async () =>
+      (await http.get<{ data: ChannelListing[] }>(`${channel.base}/listings`, { productId })).data,
+  });
+  return (
+    <CardContent className="border-t pt-4 text-sm">
+      <p className="mb-2 font-medium">Anúncios {channel.at}</p>
+      {listings.data?.length ? (
+        <ul className="grid gap-2">
+          {listings.data.map((l) => (
+            <li key={l.id}>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={l.permalink ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-w-0 items-center gap-1 text-primary hover:underline"
+                >
+                  <ExternalLink className="size-3.5 shrink-0" />
+                  <span className="line-clamp-1">
+                    {l.title}
+                    {l.variationName && ` (${l.variationName})`}
+                  </span>
+                </a>
+                <StatusBadge map={LISTING_STATUS} value={l.status} />
+                <span className="text-xs text-muted-foreground">
+                  {l.pushPending
+                    ? 'Atualizando…'
+                    : `${formatNumber(l.remoteQuantity, 0)} no anúncio`}
+                </span>
+              </div>
+              {l.lastError && <p className="text-xs text-destructive">{l.lastError}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-muted-foreground">
+          Nenhum anúncio vinculado.{' '}
+          <Link to="/configuracoes?aba=integracoes" className="text-primary hover:underline">
+            Vincular em Integrações
+          </Link>
+        </p>
+      )}
+    </CardContent>
+  );
+}
+
 type In = z.input<typeof stockAdjustSchema>;
 type Out = z.output<typeof stockAdjustSchema>;
 
@@ -169,7 +176,9 @@ function AdjustForm({ product, onDone }: { product: Product; onDone: () => void 
     try {
       await http.post(`/products/${product.id}/stock-movements`, values);
       await Promise.all(
-        ['products', 'ml-listings'].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+        ['products', ...SALES_CHANNELS.map((c) => `${c.key}-listings`)].map((k) =>
+          qc.invalidateQueries({ queryKey: [k] }),
+        ),
       );
       toast.success('Estoque atualizado.');
       onDone();
