@@ -8,7 +8,7 @@ import {
   pricingProfileSchema,
   pricingSettingsSchema,
   unitSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Archive, ArchiveRestore, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';

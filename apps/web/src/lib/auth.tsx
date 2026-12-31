@@ -1,4 +1,4 @@
-import type { AuthOrganization, AuthResponse, AuthUser } from '@filametris/shared';
+import type { AuthOrganization, AuthResponse, AuthUser } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, refreshSession, registerSessionListener, setAccessToken } from './api';

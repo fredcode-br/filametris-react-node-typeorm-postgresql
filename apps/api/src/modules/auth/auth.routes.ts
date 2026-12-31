@@ -5,7 +5,7 @@ import {
   registerSchema,
   resetPasswordSchema,
   updateProfileSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Router, type CookieOptions, type Request, type Response } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { env, isTest } from '../../config/env.js';

@@ -6,7 +6,7 @@ import {
   type productFileSchema,
   type productImagesSchema,
   type productSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Brackets, IsNull, Not } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';

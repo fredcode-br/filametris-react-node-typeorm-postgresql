@@ -9,7 +9,7 @@ export function applyTestEnv() {
   process.env.JWT_ACCESS_SECRET = 'test-secret-test-secret-test-secret-0123';
   process.env.MAIL_TRANSPORT = 'json';
   process.env.STORAGE_DRIVER = 'local';
-  process.env.STORAGE_LOCAL_DIR = path.join(tmpdir(), 'filametris-test-uploads');
+  process.env.STORAGE_LOCAL_DIR = path.join(tmpdir(), 'extrumio-test-uploads');
   process.env.LOG_LEVEL = 'silent';
   // Fake Mercado Livre server started by mercado-livre.test.ts.
   process.env.ML_CLIENT_ID = '123';

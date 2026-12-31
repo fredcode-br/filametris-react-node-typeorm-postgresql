@@ -1,9 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  PRODUCT_FILE_FORMATS,
-  defaultProductFileKind,
-  productFileSchema,
-} from '@filametris/shared';
+import { PRODUCT_FILE_FORMATS, defaultProductFileKind, productFileSchema } from '@extrumio/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, FileBox, FolderOpen, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState } from 'react';

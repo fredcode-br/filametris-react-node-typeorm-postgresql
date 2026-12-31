@@ -1,4 +1,4 @@
-import { idParamsSchema, listQuerySchema, packagingSchema } from '@filametris/shared';
+import { idParamsSchema, listQuerySchema, packagingSchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { archiveRoutes } from '../../lib/crud-routes.js';
 import { route } from '../../lib/http.js';

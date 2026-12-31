@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os';
-import { FILE_LIMITS, idParamsSchema, uploadQuerySchema } from '@filametris/shared';
+import { FILE_LIMITS, idParamsSchema, uploadQuerySchema } from '@extrumio/shared';
 import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';

@@ -1,5 +1,5 @@
 /**
- * Demo data — FICTITIOUS. Creates the account demo@filametris.app / Demo1234 with a small
+ * Demo data — FICTITIOUS. Creates the account demo@extrumio.app / Demo1234 with a small
  * 3D-printing business: printers, filaments with purchases, supplies, packagings, products,
  * sales profiles, expenses (one-off and recurring) and projects (some finalized).
  *
@@ -22,7 +22,7 @@ import {
   projectSchema,
   registerSchema,
   supplySchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { dataSource } from '../data-source.js';
 import { RequestContext } from '../../lib/context.js';
 import { User } from '../../modules/auth/user.entity.js';
@@ -38,7 +38,7 @@ import * as settings from '../../modules/settings/settings.service.js';
 import * as supplies from '../../modules/supplies/supplies.service.js';
 import { listUnits } from '../../modules/units/units.service.js';
 
-export const DEMO_EMAIL = 'demo@filametris.app';
+export const DEMO_EMAIL = 'demo@extrumio.app';
 export const DEMO_PASSWORD = 'Demo1234';
 
 function isoDaysAgo(days: number): string {

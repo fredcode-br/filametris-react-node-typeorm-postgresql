@@ -96,8 +96,8 @@ function ConnectionCard({ channel, status }: { channel: SalesChannel; status: Ch
           {c?.status === 'reauth_required' && <Badge variant="destructive">Reconectar</Badge>}
         </CardTitle>
         <CardDescription>
-          O estoque do Filametris é o principal: vendas {channel.from} dão baixa aqui, e cada
-          mudança de estoque atualiza os anúncios vinculados.
+          O estoque do Extrumio é o principal: vendas {channel.from} dão baixa aqui, e cada mudança
+          de estoque atualiza os anúncios vinculados.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 text-sm">
@@ -354,7 +354,7 @@ function LinkForm({
 }) {
   const products = useProductOptions();
   const [productId, setProductId] = useState(listing.suggestedProduct?.id ?? '');
-  const [source, setSource] = useState<'listing' | 'filametris'>('listing');
+  const [source, setSource] = useState<'listing' | 'extrumio'>('listing');
   const product =
     products.data?.find((p) => p.id === productId) ??
     (listing.suggestedProduct?.id === productId ? listing.suggestedProduct : null);
@@ -397,10 +397,10 @@ function LinkForm({
         <Field
           label="Quantidade que vale agora"
           hint={
-            source === 'filametris'
+            source === 'extrumio'
               ? product.stockQuantity <= 0
                 ? channel.zeroStockHint
-                : 'O anúncio passa a ter a quantidade do Filametris.'
+                : 'O anúncio passa a ter a quantidade do Extrumio.'
               : 'O estoque do produto passa a ter a quantidade do anúncio.'
           }
         >
@@ -411,8 +411,8 @@ function LinkForm({
               onChange={(e) => setSource(e.target.value as typeof source)}
             >
               <option value="listing">Do anúncio: {formatNumber(listing.remoteQuantity, 0)}</option>
-              <option value="filametris">
-                Do Filametris: {formatNumber(product.stockQuantity, 0)}
+              <option value="extrumio">
+                Do Extrumio: {formatNumber(product.stockQuantity, 0)}
               </option>
             </NativeSelect>
           )}

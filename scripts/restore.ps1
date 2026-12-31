@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Restores a Filametris backup (.dump made by backup.ps1) into the Docker Compose database.
+  Restores a Extrumio backup (.dump made by backup.ps1) into the Docker Compose database.
 
 .DESCRIPTION
   Replaces ALL current data with the backup. Before that, saves a safety backup of the current

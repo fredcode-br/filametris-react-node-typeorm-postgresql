@@ -1,4 +1,4 @@
-import type { PriceBreakdown, ProjectEvaluation } from '@filametris/calc-engine';
+import type { PriceBreakdown, ProjectEvaluation } from '@extrumio/calc-engine';
 import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,

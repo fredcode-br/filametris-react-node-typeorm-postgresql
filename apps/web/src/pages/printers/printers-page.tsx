@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { printerHourlyCosts, wattsToKwhPerHour } from '@filametris/calc-engine';
-import { PRINTER_STATUSES, PRINTER_TECHNOLOGIES, printerSchema } from '@filametris/shared';
+import { printerHourlyCosts, wattsToKwhPerHour } from '@extrumio/calc-engine';
+import { PRINTER_STATUSES, PRINTER_TECHNOLOGIES, printerSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Archive,

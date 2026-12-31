@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { PRINT_JOB_STATUSES, printJobPostStockSchema, printJobSchema } from '@filametris/shared';
+import { PRINT_JOB_STATUSES, printJobPostStockSchema, printJobSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Layers, PackagePlus, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';

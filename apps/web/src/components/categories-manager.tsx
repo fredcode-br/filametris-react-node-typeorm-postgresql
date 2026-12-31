@@ -4,7 +4,7 @@ import { Archive, ArchiveRestore, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { optionalUuid, requiredText, suggestCode } from '@filametris/shared';
+import { optionalUuid, requiredText, suggestCode } from '@extrumio/shared';
 import { Field, handleFormError } from '@/components/form';
 import { EmptyState, LoadingRows } from '@/components/page';
 import { RowActions } from '@/components/row-actions';

@@ -5,7 +5,7 @@ import type {
   expenseRecurrenceSchema,
   expenseSchema,
   markExpensePaidSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Brackets, IsNull, LessThan, MoreThan, type SelectQueryBuilder } from 'typeorm';
 import type { z } from 'zod';
 import { env } from '../../config/env.js';

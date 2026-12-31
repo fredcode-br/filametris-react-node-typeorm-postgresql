@@ -3,8 +3,8 @@ import {
   filamentPricePerGram,
   filamentPricePerKg,
   filamentSpoolLengthM,
-} from '@filametris/calc-engine';
-import { filamentSchema } from '@filametris/shared';
+} from '@extrumio/calc-engine';
+import { filamentSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';

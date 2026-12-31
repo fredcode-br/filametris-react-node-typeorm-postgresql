@@ -1,8 +1,4 @@
-import {
-  idParamsSchema,
-  stockAdjustSchema,
-  stockMovementListQuerySchema,
-} from '@filametris/shared';
+import { idParamsSchema, stockAdjustSchema, stockMovementListQuerySchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { route } from '../../lib/http.js';
 import * as service from './stock.service.js';

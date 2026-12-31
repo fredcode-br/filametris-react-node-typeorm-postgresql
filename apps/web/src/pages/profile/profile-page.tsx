@@ -4,7 +4,7 @@ import {
   updateProfileSchema,
   type AuthOrganization,
   type AuthUser,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';

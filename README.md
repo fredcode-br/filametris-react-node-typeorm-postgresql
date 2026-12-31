@@ -1,4 +1,4 @@
-# Filametris
+# Extrumio
 
 **Gestão inteligente para impressão 3D.** Aplicação web para pequenos negócios de impressão 3D controlarem despesas, filamentos, impressoras, insumos, embalagens, produtos e projetos, e calcularem custo e preço de venda com precisão.
 
@@ -10,7 +10,7 @@
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Front-end      | React 19, TypeScript, Vite, Tailwind CSS 4, componentes no padrão shadcn/ui, React Router, TanStack Query, React Hook Form, Zod, Recharts, Lucide |
 | Back-end       | Node.js 22, Express 5, TypeORM 1, PostgreSQL 16, Zod, OpenAPI/Swagger, Argon2, Pino                                                               |
-| Compartilhado  | `@filametris/calc-engine` (cálculos em decimal.js) e `@filametris/shared` (schemas Zod)                                                           |
+| Compartilhado  | `@extrumio/calc-engine` (cálculos em decimal.js) e `@extrumio/shared` (schemas Zod)                                                               |
 | Infraestrutura | pnpm workspaces, Docker Compose, Mailpit, armazenamento local ou S3, GitHub Actions                                                               |
 | Qualidade      | TypeScript estrito, ESLint, Prettier, Vitest                                                                                                      |
 
@@ -49,7 +49,7 @@ pnpm db:seed                      # opcional: conta demonstrativa
 pnpm dev                          # API em :3333 e front-end em http://localhost:5173
 ```
 
-Conta demonstrativa (dados fictícios, criada por `pnpm db:seed`): **demo@filametris.app** / **Demo1234**.
+Conta demonstrativa (dados fictícios, criada por `pnpm db:seed`): **demo@extrumio.app** / **Demo1234**.
 
 - Swagger: http://localhost:3333/api/docs (JSON em `/api/docs.json`)
 - Saúde: http://localhost:3333/health
@@ -79,7 +79,7 @@ Os arquivos enviados ficam numa pasta do computador, organizada para ser aberta 
 .cache/miniaturas/             miniaturas das imagens (refeitas sozinhas se apagadas)
 ```
 
-No Docker, a pasta é `FILES_DIR` no `.env` (padrão `./arquivos`; pode ser absoluta, como `D:\Filametris\Arquivos`). Sem Docker, é `STORAGE_LOCAL_DIR`. Renomear o produto ou mudar o SKU renomeia a pasta. Ao iniciar, a API organiza arquivos enviados antes desse formato. No Linux, crie a pasta antes e dê permissão ao usuário 1000 (`sudo chown 1000 arquivos`). Em produção, `STORAGE_DRIVER=s3` usa qualquer serviço compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2...), com a mesma organização das chaves.
+No Docker, a pasta é `FILES_DIR` no `.env` (padrão `./arquivos`; pode ser absoluta, como `D:\Extrumio\Arquivos`). Sem Docker, é `STORAGE_LOCAL_DIR`. Renomear o produto ou mudar o SKU renomeia a pasta. Ao iniciar, a API organiza arquivos enviados antes desse formato. No Linux, crie a pasta antes e dê permissão ao usuário 1000 (`sudo chown 1000 arquivos`). Em produção, `STORAGE_DRIVER=s3` usa qualquer serviço compatível com S3 (AWS S3, Cloudflare R2, Backblaze B2...), com a mesma organização das chaves.
 
 Se a porta 5433 também estiver ocupada, defina outra em `POSTGRES_PORT` no `.env` e ajuste `DATABASE_URL`.
 
@@ -89,7 +89,7 @@ Se a porta 5433 também estiver ocupada, defina outra em `POSTGRES_PORT` no `.en
 powershell -ExecutionPolicy Bypass -File scripts\criar-atalho.ps1
 ```
 
-Cria o atalho **Filametris** na área de trabalho. Ao clicar, ele abre o Docker Desktop se estiver fechado, inicia os containers e abre http://localhost:8080 no navegador quando o sistema estiver pronto. Se já estiver rodando, abre na hora. Erros aparecem numa janela, com detalhes em `scripts\iniciar.log`.
+Cria o atalho **Extrumio** na área de trabalho. Ao clicar, ele abre o Docker Desktop se estiver fechado, inicia os containers e abre http://localhost:8080 no navegador quando o sistema estiver pronto. Se já estiver rodando, abre na hora. Erros aparecem numa janela, com detalhes em `scripts\iniciar.log`.
 
 ## Backup (Windows)
 
@@ -97,9 +97,9 @@ Os scripts em `scripts/` fazem backup do banco do Docker Compose em uma pasta (q
 
 ```powershell
 # backup agora (mantém os 30 mais novos)
-powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -BackupDir "D:\Filametris\Arquivos\Empresa\Backups"
+powershell -ExecutionPolicy Bypass -File scripts\backup.ps1 -BackupDir "D:\Extrumio\Arquivos\Empresa\Backups"
 # agenda um backup diário (12:30; se o PC estiver desligado, roda assim que ligar)
-powershell -ExecutionPolicy Bypass -File scripts\install-backup-task.ps1 -BackupDir "D:\Filametris\Arquivos\Empresa\Backups"
+powershell -ExecutionPolicy Bypass -File scripts\install-backup-task.ps1 -BackupDir "D:\Extrumio\Arquivos\Empresa\Backups"
 # restaura um backup (guarda antes uma cópia dos dados atuais)
 powershell -ExecutionPolicy Bypass -File scripts\restore.ps1 -DumpFile "D:\...\filametris-2026-12-23_123000.dump"
 ```
@@ -112,27 +112,27 @@ Todas as variáveis estão documentadas em [`.env.example`](.env.example) e são
 
 ## Scripts
 
-| Comando                                     | O que faz                                                  |
-| ------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm dev`                                  | API e front-end em modo watch                              |
-| `pnpm dev:api` / `pnpm dev:web`             | Só a API / só o front-end (Vite, proxy de `/api`)          |
-| `pnpm build`                                | Compila todos os pacotes                                   |
-| `pnpm typecheck`                            | Verificação de tipos em todo o monorepo                    |
-| `pnpm lint` / `pnpm format:check`           | ESLint e Prettier                                          |
-| `pnpm test`                                 | Todos os testes (a API precisa de PostgreSQL, veja abaixo) |
-| `pnpm db:migrate`                           | Executa migrations pendentes                               |
-| `pnpm db:seed`                              | Cria a conta demonstrativa (ignora se já existir)          |
-| `pnpm --filter @filametris/api db:generate` | Gera migration a partir das entidades                      |
-| `pnpm --filter @filametris/api db:revert`   | Desfaz a última migration                                  |
+| Comando                                   | O que faz                                                  |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `pnpm dev`                                | API e front-end em modo watch                              |
+| `pnpm dev:api` / `pnpm dev:web`           | Só a API / só o front-end (Vite, proxy de `/api`)          |
+| `pnpm build`                              | Compila todos os pacotes                                   |
+| `pnpm typecheck`                          | Verificação de tipos em todo o monorepo                    |
+| `pnpm lint` / `pnpm format:check`         | ESLint e Prettier                                          |
+| `pnpm test`                               | Todos os testes (a API precisa de PostgreSQL, veja abaixo) |
+| `pnpm db:migrate`                         | Executa migrations pendentes                               |
+| `pnpm db:seed`                            | Cria a conta demonstrativa (ignora se já existir)          |
+| `pnpm --filter @extrumio/api db:generate` | Gera migration a partir das entidades                      |
+| `pnpm --filter @extrumio/api db:revert`   | Desfaz a última migration                                  |
 
 ## Testes
 
 ```bash
-pnpm --filter @filametris/calc-engine test   # 46 testes do motor de cálculo
-pnpm --filter @filametris/shared test        # 9 testes de contratos
+pnpm --filter @extrumio/calc-engine test   # 46 testes do motor de cálculo
+pnpm --filter @extrumio/shared test        # 9 testes de contratos
 TEST_DATABASE_URL=postgres://filametris:filametris@localhost:5433/filametris_test \
-  pnpm --filter @filametris/api test         # 27 testes de integração
-pnpm --filter @filametris/web test           # 9 testes do front-end (formatação, calculadora, cliente, telas de acesso)
+  pnpm --filter @extrumio/api test         # 27 testes de integração
+pnpm --filter @extrumio/web test           # 9 testes do front-end (formatação, calculadora, cliente, telas de acesso)
 ```
 
 Os testes da API recriam o esquema no banco indicado em `TEST_DATABASE_URL` (padrão: `filametris_test` no PostgreSQL local). Crie o banco antes: `createdb -U filametris filametris_test`.

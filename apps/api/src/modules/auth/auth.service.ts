@@ -9,7 +9,7 @@ import type {
   registerSchema,
   resetPasswordSchema,
   updateProfileSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { env } from '../../config/env.js';
 import { dataSource } from '../../database/data-source.js';
 import type { AuthInfo } from '../../lib/context.js';
@@ -214,7 +214,7 @@ export async function forgotPassword(input: Out<typeof forgotPasswordSchema>): P
   const link = `${env.WEB_URL}/redefinir-senha?token=${encodeURIComponent(token)}`;
   await sendMail(
     user.email,
-    'Filametris — redefinição de senha',
+    'Extrumio — redefinição de senha',
     `Olá, ${user.name}.\n\nRecebemos um pedido para redefinir sua senha. Use o link abaixo em até ${env.PASSWORD_RESET_TTL_MINUTES} minutos:\n\n${link}\n\nSe você não fez esse pedido, ignore este e-mail.`,
     `<p>Olá, ${escapeHtml(user.name)}.</p><p>Recebemos um pedido para redefinir sua senha. Use o link abaixo em até ${env.PASSWORD_RESET_TTL_MINUTES} minutos:</p><p><a href="${link}">Redefinir senha</a></p><p>Se você não fez esse pedido, ignore este e-mail.</p>`,
   );

@@ -1,4 +1,4 @@
-# Fórmulas de cálculo — Filametris
+# Fórmulas de cálculo — Extrumio
 
 Todas as fórmulas estão em `packages/calc-engine` e são cobertas por testes (`packages/calc-engine/test`). Percentuais são digitados como na tela (14,5 = 14,5%) e convertidos para decimal (0,145) antes do cálculo. Valores intermediários mantêm precisão total (40 dígitos); a tela mostra 2 casas.
 

@@ -3,9 +3,9 @@ import type {
   PricingProfileLevel,
   PricingSettingsLevel,
   RoundingMode,
-} from '@filametris/calc-engine';
-import { resolvePricingParams } from '@filametris/calc-engine';
-import type { pricingProfileSchema, pricingSettingsSchema } from '@filametris/shared';
+} from '@extrumio/calc-engine';
+import { resolvePricingParams } from '@extrumio/calc-engine';
+import type { pricingProfileSchema, pricingSettingsSchema } from '@extrumio/shared';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';
 import { conflict, notFound, unprocessable } from '../../lib/errors.js';

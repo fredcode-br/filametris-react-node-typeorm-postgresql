@@ -6,7 +6,7 @@ export function Logo({ compact, className }: { compact?: boolean; className?: st
       <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
         <rect width="32" height="32" rx="8" className="fill-primary" />
         <path
-          d="M9 23V9h14M9 16h10"
+          d="M22 9H9v14h7M9 16h10"
           stroke="currentColor"
           className="text-primary-foreground"
           strokeWidth="3"
@@ -16,7 +16,7 @@ export function Logo({ compact, className }: { compact?: boolean; className?: st
         />
         <circle cx="23" cy="22" r="3" fill="#5eead4" />
       </svg>
-      {!compact && <span className="text-lg">Filametris</span>}
+      {!compact && <span className="text-lg">Extrumio</span>}
     </span>
   );
 }

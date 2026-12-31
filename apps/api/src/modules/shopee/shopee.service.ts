@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import type { shopeeLinkSchema } from '@filametris/shared';
+import type { shopeeLinkSchema } from '@extrumio/shared';
 import jwt from 'jsonwebtoken';
 import { Not } from 'typeorm';
 import type { z } from 'zod';
@@ -26,7 +26,7 @@ import { importListings, markAllPending, syncOrganization } from './shopee-sync.
 
 export const OAUTH_COOKIE = 'fm_shopee_oauth';
 export const OAUTH_TTL_SECONDS = 600;
-const OAUTH_AUDIENCE = 'filametris-shopee-oauth';
+const OAUTH_AUDIENCE = 'extrumio-shopee-oauth';
 
 const base = () => `${env.API_PUBLIC_URL.replace(/\/$/, '')}/api/v1/integrations/shopee`;
 const redirectUri = () => `${base()}/callback`;
@@ -310,7 +310,7 @@ export async function linkBySku(ctx: RequestContext) {
     for (const [i, l] of group.entries()) {
       await linkListing(ctx, l.id, {
         productId,
-        source: !counted && i === 0 ? 'shopee' : 'filametris',
+        source: !counted && i === 0 ? 'shopee' : 'extrumio',
       });
       linked++;
     }

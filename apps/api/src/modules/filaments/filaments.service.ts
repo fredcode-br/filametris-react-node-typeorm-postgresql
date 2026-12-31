@@ -3,7 +3,7 @@ import type {
   filamentMaterialSchema,
   filamentPurchaseSchema,
   filamentSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Brackets, IsNull } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';

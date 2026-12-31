@@ -1,9 +1,5 @@
-import {
-  type ProjectDraft,
-  type ProjectEvaluation,
-  evaluateProject,
-} from '@filametris/calc-engine';
-import { projectSchema } from '@filametris/shared';
+import { type ProjectDraft, type ProjectEvaluation, evaluateProject } from '@extrumio/calc-engine';
+import { projectSchema } from '@extrumio/shared';
 import { useDeferredValue, useMemo } from 'react';
 import type { ReferenceDataResponse } from '@/lib/types';
 

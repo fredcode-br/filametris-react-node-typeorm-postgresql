@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:cr
 
 /** Encrypts the tokens of an integration before they are stored (AES-256-GCM). */
 export function createTokenCrypto(secret: () => string, purpose: string) {
+  // 'filametris' (the former product name) must stay: changing it makes stored tokens unreadable.
   const key = () => Buffer.from(hkdfSync('sha256', secret(), 'filametris', purpose, 32));
   return {
     encryptToken(token: string): string {

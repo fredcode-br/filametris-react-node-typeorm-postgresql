@@ -1,4 +1,4 @@
-import { idParamsSchema } from '@filametris/shared';
+import { idParamsSchema } from '@extrumio/shared';
 import type { Router } from 'express';
 import type { RequestContext } from './context.js';
 import { route } from './http.js';

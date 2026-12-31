@@ -4,6 +4,7 @@
 # PostgreSQL no host: localhost:${POSTGRES_PORT:-5433} (5433 para não colidir com um PostgreSQL já instalado).
 # Arquivos enviados ficam numa pasta do computador: FILES_DIR (padrão ./arquivos), organizada
 # em <Empresa>/Produtos/<SKU - Nome>/{Imagens,Projetos} e <Empresa>/Despesas/<AAAA-MM>.
+# Nome antigo do sistema, mantido aqui e no banco: mudá-lo faria o Compose criar um banco vazio.
 name: filametris
 
 services:

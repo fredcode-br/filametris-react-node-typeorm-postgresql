@@ -1,4 +1,4 @@
-import { type CalcError } from '@filametris/calc-engine';
+import { type CalcError } from '@extrumio/calc-engine';
 import { type ZodError } from 'zod';
 
 export class AppError extends Error {

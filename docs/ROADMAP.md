@@ -1,4 +1,4 @@
-# Roadmap — Filametris
+# Roadmap — Extrumio
 
 ## Versão 1 (esta entrega)
 

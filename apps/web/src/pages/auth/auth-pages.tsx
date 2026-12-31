@@ -5,7 +5,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
-} from '@filametris/shared';
+} from '@extrumio/shared';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -65,7 +65,7 @@ export function LoginPage() {
   const e = form.formState.errors;
   return (
     <>
-      <Heading title="Entrar" subtitle="Acesse sua conta do Filametris." />
+      <Heading title="Entrar" subtitle="Acesse sua conta do Extrumio." />
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
         <Field label="E-mail" error={e.email?.message}>
           {(p) => <Input {...p} type="email" autoComplete="email" {...form.register('email')} />}
@@ -113,7 +113,7 @@ export function RegisterPage() {
         noRefresh: true,
       });
       signIn(session);
-      toast.success('Conta criada. Bem-vindo ao Filametris!');
+      toast.success('Conta criada. Bem-vindo ao Extrumio!');
       navigate('/', { replace: true });
     } catch (err) {
       handleFormError(form, err);

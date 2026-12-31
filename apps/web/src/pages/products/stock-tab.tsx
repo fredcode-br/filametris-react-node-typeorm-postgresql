@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { stockAdjustSchema } from '@filametris/shared';
+import { stockAdjustSchema } from '@extrumio/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, ExternalLink } from 'lucide-react';
 import { useState } from 'react';

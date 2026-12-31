@@ -1,4 +1,4 @@
-import type { StockMovementType } from '@filametris/shared';
+import type { StockMovementType } from '@extrumio/shared';
 import type { BadgeVariant } from '@/components/ui/badge';
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {

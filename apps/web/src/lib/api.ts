@@ -1,4 +1,4 @@
-import type { ApiErrorBody, AuthResponse, FilePurpose, StoredFileDto } from '@filametris/shared';
+import type { ApiErrorBody, AuthResponse, FilePurpose, StoredFileDto } from '@extrumio/shared';
 
 const BASE = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')}/api/v1`;
 

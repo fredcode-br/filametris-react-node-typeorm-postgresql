@@ -39,7 +39,7 @@ const envSchema = z.object({
   S3_ENDPOINT: z.string().optional(),
   S3_PUBLIC_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default('us-east-1'),
-  S3_BUCKET: z.string().default('filametris'),
+  S3_BUCKET: z.string().default('extrumio'),
   S3_ACCESS_KEY: z.string().optional(),
   S3_SECRET_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: bool.default(true),
@@ -50,7 +50,7 @@ const envSchema = z.object({
   SMTP_SECURE: bool.default(false),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
-  MAIL_FROM: z.string().default('Filametris <nao-responda@filametris.local>'),
+  MAIL_FROM: z.string().default('Extrumio <nao-responda@extrumio.local>'),
   /** "json" only logs e-mails (tests/CI). */
   MAIL_TRANSPORT: z.enum(['smtp', 'json']).default('smtp'),
 

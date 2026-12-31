@@ -1,5 +1,5 @@
-import { type ProjectDraft, evaluateProject } from '@filametris/calc-engine';
-import { projectSchema } from '@filametris/shared';
+import { type ProjectDraft, evaluateProject } from '@extrumio/calc-engine';
+import { projectSchema } from '@extrumio/shared';
 import { describe, expect, it } from 'vitest';
 import { toProjectInput } from '../src/pages/calculator/calculator-page';
 import type { ReferenceDataResponse } from '../src/lib/types';

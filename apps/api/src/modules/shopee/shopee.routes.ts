@@ -1,4 +1,4 @@
-import { idParamsSchema, shopeeLinkSchema, shopeeSettingsSchema } from '@filametris/shared';
+import { idParamsSchema, shopeeLinkSchema, shopeeSettingsSchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../../config/env.js';

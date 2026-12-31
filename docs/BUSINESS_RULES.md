@@ -1,4 +1,4 @@
-# Regras de negócio — Filametris
+# Regras de negócio — Extrumio
 
 As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Regras de baixo impacto tomadas durante a implementação estão marcadas com **(implementação)**.
 
@@ -99,8 +99,8 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 ## Mercado Livre
 
 - Uma conta por empresa. Só anúncios **vinculados** a um produto são alterados. Um produto pode ter vários anúncios; em anúncio com variações, o vínculo é por variação.
-- **O Filametris é o principal**: a quantidade dele é enviada ao anúncio. Mudar a quantidade direto no Mercado Livre é desfeito na próxima atualização.
-- Ao vincular, o usuário escolhe se vale a quantidade do anúncio ou a do Filametris. "Vincular por SKU" só vincula quando não há dúvida (produto nunca contado, ou quantidades iguais).
+- **O Extrumio é o principal**: a quantidade dele é enviada ao anúncio. Mudar a quantidade direto no Mercado Livre é desfeito na próxima atualização.
+- Ao vincular, o usuário escolhe se vale a quantidade do anúncio ou a do Extrumio. "Vincular por SKU" só vincula quando não há dúvida (produto nunca contado, ou quantidades iguais).
 - Vendas são lidas pelos avisos do Mercado Livre e, por garantia, a cada 5 minutos. Cada pedido desconta uma única vez. Pedidos anteriores ao vínculo são ignorados.
 - Em cada rodada as vendas são lidas antes do envio das quantidades. Se o anúncio tiver menos unidades que o esperado, o envio espera até 3 minutos pelo pedido, para não recolocar à venda uma unidade vendida.
 - Pedido cancelado antes do envio volta ao estoque; depois do envio, não volta (lance a entrada manualmente se a peça retornar).
@@ -111,7 +111,7 @@ As 16 decisões abaixo foram aprovadas em 16/12/2026 (documento de análise). Re
 
 ## Shopee
 
-Valem as regras do Mercado Livre (vínculo, Filametris como principal, espera pelo pedido, novas tentativas), com estas diferenças:
+Valem as regras do Mercado Livre (vínculo, Extrumio como principal, espera pelo pedido, novas tentativas), com estas diferenças:
 
 - Uma loja por empresa. Trocar o aplicativo da Shopee (`SHOPEE_PARTNER_ID`) exige conectar de novo; se a loja for a mesma, os vínculos continuam e as vendas do intervalo são lidas. Conectar outra loja apaga os vínculos da anterior.
 - A Shopee separa a unidade assim que o pedido é feito, então pedidos ainda não pagos também descontam. Se o pagamento não vier, a Shopee cancela o pedido e a unidade volta.

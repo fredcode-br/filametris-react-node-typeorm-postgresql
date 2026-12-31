@@ -1,8 +1,4 @@
-import type {
-  PrintJobListQuery,
-  printJobPostStockSchema,
-  printJobSchema,
-} from '@filametris/shared';
+import type { PrintJobListQuery, printJobPostStockSchema, printJobSchema } from '@extrumio/shared';
 import { Brackets } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';

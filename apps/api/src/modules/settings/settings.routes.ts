@@ -1,4 +1,4 @@
-import { idParamsSchema, pricingProfileSchema, pricingSettingsSchema } from '@filametris/shared';
+import { idParamsSchema, pricingProfileSchema, pricingSettingsSchema } from '@extrumio/shared';
 import { Router } from 'express';
 import { route } from '../../lib/http.js';
 import * as service from './settings.service.js';

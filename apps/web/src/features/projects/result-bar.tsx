@@ -1,4 +1,4 @@
-import type { ProjectEvaluation } from '@filametris/calc-engine';
+import type { ProjectEvaluation } from '@extrumio/calc-engine';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { formatMoney } from '@/lib/format';

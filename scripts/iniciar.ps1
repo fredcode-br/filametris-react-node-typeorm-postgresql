@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Starts Filametris (Docker Desktop and the containers, if needed) and opens it in the browser.
+  Starts Extrumio (Docker Desktop and the containers, if needed) and opens it in the browser.
 
 .DESCRIPTION
   Used by the desktop shortcut (see criar-atalho.ps1). If everything is already running, the
@@ -56,12 +56,12 @@ try {
     Start-DockerDesktop 240
   }
 
-  Log 'Iniciando o Filametris...'
+  Log 'Iniciando o Extrumio...'
   docker compose up -d *> $null
   if ($LASTEXITCODE -ne 0) { throw 'Não foi possível iniciar os containers (docker compose up).' }
 
   $ok = Wait-Until { (Test-Url 'http://localhost:3333/health') -and (Test-Url $Url) } 180
-  if (-not $ok) { throw 'O Filametris não respondeu em 3 minutos.' }
+  if (-not $ok) { throw 'O Extrumio não respondeu em 3 minutos.' }
   Log 'Pronto.'
   Start-Process $Url
   exit 0
@@ -71,7 +71,7 @@ catch {
   Add-Type -AssemblyName System.Windows.Forms
   [System.Windows.Forms.MessageBox]::Show(
     "$($_.Exception.Message)`n`nDetalhes em $log",
-    'Filametris',
+    'Extrumio',
     'OK',
     'Error'
   ) | Out-Null

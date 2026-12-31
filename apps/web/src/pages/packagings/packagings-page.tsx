@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { packagingCost } from '@filametris/calc-engine';
-import { packagingSchema } from '@filametris/shared';
+import { packagingCost } from '@extrumio/calc-engine';
+import { packagingSchema } from '@extrumio/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,

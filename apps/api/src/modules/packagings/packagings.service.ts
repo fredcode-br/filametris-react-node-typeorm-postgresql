@@ -1,5 +1,5 @@
-import { areUnitsCompatible } from '@filametris/calc-engine';
-import type { ListQuery, packagingSchema } from '@filametris/shared';
+import { areUnitsCompatible } from '@extrumio/calc-engine';
+import type { ListQuery, packagingSchema } from '@extrumio/shared';
 import { Brackets, In } from 'typeorm';
 import type { z } from 'zod';
 import type { RequestContext } from '../../lib/context.js';

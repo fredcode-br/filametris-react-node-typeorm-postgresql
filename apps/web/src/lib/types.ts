@@ -1,8 +1,8 @@
-/** Response shapes of the Filametris API (see docs/API.md and /api/docs). */
-import type { PrintJobStatus, StockMovementType } from '@filametris/shared';
-import type { ProjectEvaluation, ReferenceData } from '@filametris/calc-engine';
+/** Response shapes of the Extrumio API (see docs/API.md and /api/docs). */
+import type { PrintJobStatus, StockMovementType } from '@extrumio/shared';
+import type { ProjectEvaluation, ReferenceData } from '@extrumio/calc-engine';
 
-export type { Paginated, PageMeta } from '@filametris/shared';
+export type { Paginated, PageMeta } from '@extrumio/shared';
 
 interface Timestamps {
   id: string;

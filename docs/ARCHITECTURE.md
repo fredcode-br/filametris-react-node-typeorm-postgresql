@@ -1,11 +1,11 @@
-# Arquitetura — Filametris
+# Arquitetura — Extrumio
 
 ## Visão geral
 
 Monorepo **pnpm workspaces** com duas aplicações e dois pacotes compartilhados:
 
 ```
-filametris/
+extrumio/
 ├── apps/
 │   ├── api/            # API REST: Express 5 + TypeORM 1 + PostgreSQL
 │   └── web/            # SPA: React 19 + Vite 8 + Tailwind 4 + componentes no padrão shadcn/ui
@@ -17,7 +17,7 @@ filametris/
 └── .github/workflows/  # CI: lint, formatação, typecheck, testes e build
 ```
 
-A web calcula na hora (feedback instantâneo) com o **mesmo** `@filametris/calc-engine`; a API roda o mesmo código, recalcula e só então persiste. As regras de negócio de custo e preço existem em um único lugar.
+A web calcula na hora (feedback instantâneo) com o **mesmo** `@extrumio/calc-engine`; a API roda o mesmo código, recalcula e só então persiste. As regras de negócio de custo e preço existem em um único lugar.
 
 ## Back-end (`apps/api`)
 
@@ -32,7 +32,7 @@ Monólito modular, um módulo por domínio em `src/modules/<domínio>`:
 Fluxo de uma requisição:
 
 1. `middlewares/authenticate.ts` lê o `Authorization: Bearer <jwt>` e preenche `req.auth` (usuário, organização, papel e fuso).
-2. `route()` exige autenticação (padrão), valida `body`, `query` e `params` com os schemas de `@filametris/shared` e cria um `RequestContext`.
+2. `route()` exige autenticação (padrão), valida `body`, `query` e `params` com os schemas de `@extrumio/shared` e cria um `RequestContext`.
 3. O service usa `ctx.repo(Entidade)`, um **`TenantRepository`** que sempre filtra e grava `organization_id`. Registro de outra organização se comporta como inexistente (404).
 4. Erros viram `{ error: { code, message, details } }` com mensagens em pt-BR (`middlewares/error-handler.ts`), incluindo erros do motor (`CALC_*`) e violações do banco (409/422).
 
@@ -66,7 +66,7 @@ Funções puras em TypeScript com `decimal.js` (40 dígitos significativos, arre
 
 SPA com páginas em `src/pages/<módulo>` e lógica compartilhada de projetos em `src/features/projects`:
 
-- **React Router 8** (rotas protegidas, páginas carregadas sob demanda), **TanStack Query** (cache; após cada alteração invalida as listas afetadas, por exemplo custos de projetos quando muda o preço de um filamento), **React Hook Form + zodResolver** com os schemas de `@filametris/shared` (aceitam vírgula decimal).
+- **React Router 8** (rotas protegidas, páginas carregadas sob demanda), **TanStack Query** (cache; após cada alteração invalida as listas afetadas, por exemplo custos de projetos quando muda o preço de um filamento), **React Hook Form + zodResolver** com os schemas de `@extrumio/shared` (aceitam vírgula decimal).
 - Componentes de UI no padrão **shadcn/ui** (Radix + Tailwind + `class-variance-authority`) em `src/components/ui`, escritos no repositório.
 - Layout com menu lateral recolhível (gaveta no celular), cabeçalho, tema claro/escuro, listas com busca, filtros e paginação no servidor (filtros na URL), diálogo de confirmação, skeletons e toasts.
 - Cálculo em tempo real no editor de projetos e na calculadora: `GET /projects/reference-data` + `evaluateProject` do motor, o mesmo que a API usa ao salvar.
