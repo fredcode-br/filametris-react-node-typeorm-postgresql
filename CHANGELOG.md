@@ -42,6 +42,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 
 ### Corrigido
 
+- Busca de anúncios do Mercado Livre: o endereço `/items?ids=` foi desativado (erro 410) e deu lugar a `/items/bulk`. Um anúncio que falha só na leitura não é mais tratado como encerrado.
 - Atalho e backup: o Docker Desktop é encontrado onde estiver instalado (registro do Windows, pasta do comando `docker`, Arquivos de Programas ou menu Iniciar), em vez de só em `C:\Program Files`.
 - Nomes de arquivos com acentos eram gravados quebrados ("TrÃªs"); os nomes já gravados são corrigidos pela migração `AdoptExistingSkus`.
 
